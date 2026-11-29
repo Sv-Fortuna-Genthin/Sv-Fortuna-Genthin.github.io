@@ -213,20 +213,6 @@
       "fotos": ""
     },
     {
-      "id": "031G0OQB58000000VS5489BTVVG7L386",
-      "datum": "2026-11-29",
-      "uhrzeit": "14:00",
-      "gegner": "Wörmlitzer SV 90",
-      "heim": true,
-      "wettbewerb": "Kreisliga",
-      "typ": "ME",
-      "ergebnis": "",
-      "status": "Absetzung",
-      "ort": "",
-      "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-woermlitzer-sv-90-e-v/-/spiel/031G0OQB58000000VS5489BTVVG7L386",
-      "fotos": ""
-    },
-    {
       "id": "032L339USO000000VS5489BUVT7T9F23",
       "datum": "2026-12-19",
       "uhrzeit": "13:00",
@@ -266,6 +252,20 @@
       "status": "",
       "ort": "Halle, Sporthalle Genthin, Berliner Chaussee 18a, 39307 Genthin",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-bielay-cup-hallenturnier-fuer-8-freizeitmannschaften/-/spiel/032L361PPG000000VS5489BUVT7T9F23",
+      "fotos": ""
+    },
+    {
+      "id": "031G0OQB58000000VS5489BTVVG7L386",
+      "datum": "2027-02-28",
+      "uhrzeit": "14:00",
+      "gegner": "Wörmlitzer SV 90",
+      "heim": true,
+      "wettbewerb": "Kreisliga",
+      "typ": "ME",
+      "ergebnis": "",
+      "status": "",
+      "ort": "Kunstrasenplatz, Stadion Genthin Pl.2, Berliner Chaussee, 39307 Genthin",
+      "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-woermlitzer-sv-90-e-v/-/spiel/031G0OQB58000000VS5489BTVVG7L386",
       "fotos": ""
     },
     {
