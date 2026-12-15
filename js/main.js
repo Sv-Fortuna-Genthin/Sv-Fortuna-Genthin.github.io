@@ -18,7 +18,8 @@
     telefon: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/>',
     ort: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
-    link: '<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>'
+    link: '<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>',
+    konto: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.3 3.4-3.6 5.8-3.6s4.5 1.3 5.8 3.6"/>'
   };
   function icon(name) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + "</svg>";
@@ -44,6 +45,8 @@
       '<div class="container">' +
       '<a class="marke" href="index.html"><span class="logo-schild"><img src="bilder/logo.png" alt="Vereinslogo Fortuna 89" width="27" height="40"></span><span><strong>' + VEREIN + "</strong><small>Herren · Kreisliga</small></span></a>" +
       '<nav class="nav" aria-label="Hauptmenü">' + nav + "</nav>" +
+      '<a class="konto-link" href="intern.html"' + (seite === "intern" ? ' aria-current="page"' : "") + ' title="Mitgliederbereich" aria-label="Mitgliederbereich – ' + (angemeldet() ? "Mein Bereich" : "Anmelden") + '">' + icon("konto") +
+      '<span class="konto-text">' + (angemeldet() ? "Mein Bereich" : "Anmelden") + "</span></a>" +
       "</div>";
     document.body.insertBefore(kopf, document.body.firstChild);
 
@@ -582,7 +585,35 @@
     }).catch(function (e) { zeigeFehler(ziel, e); });
   }
 
+  /* ---------- Mitgliederbereich: Sitzung & anonyme Seitenaufrufe ---------- */
+  var SITZUNG_KEY = "fortuna-sitzung";
+  function sitzung() {
+    try { return JSON.parse(localStorage.getItem(SITZUNG_KEY) || "null"); } catch (e) { return null; }
+  }
+  function angemeldet() { var s = sitzung(); return !!(s && s.token); }
+
+  // Zählt den Seitenaufruf – ohne Cookies, ohne IP-Adresse. Angemeldete Mitglieder schicken ihre Sitzung mit.
+  function besuchZaehlen() {
+    ladeVereinRoh().then(function (v) {
+      var dienst = String(v.mitglieder_dienst || "").trim();
+      if (!/^https:\/\/script\.google\.com\//.test(dienst) || !seite) return;
+      var s = sitzung();
+      fetch(dienst, {
+        method: "POST", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ aktion: "besuch", seite: seite, token: s && s.token || "" })
+      }).catch(function () {});
+    }).catch(function () {});
+  }
+
+  // Für den Mitgliederbereich (js/intern.js)
+  window.Fortuna = {
+    esc: esc, icon: icon, t: t, ladeSpiele: ladeSpiele, ladeVerein: ladeVerein, ladeVereinRoh: ladeVereinRoh,
+    bereiteSpieleVor: bereiteSpieleVor, istPlatzhalter: istPlatzhalter, datumLang: datumLang,
+    sitzung: sitzung, SITZUNG_KEY: SITZUNG_KEY, zeigeFehler: zeigeFehler
+  };
+
   baueRahmen();
+  besuchZaehlen();
   var ROUTEN = { start: seiteStart, spielplan: seiteSpielplan, galerie: seiteGalerie, mannschaft: seiteMannschaft, kontakt: seiteKontakt };
   if (ROUTEN[seite]) ROUTEN[seite]();
 })();

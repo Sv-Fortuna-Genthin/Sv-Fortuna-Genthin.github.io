@@ -1,0 +1,527 @@
+/**
+ * SV Fortuna Genthin – Mitgliederbereich (Web-App)
+ * ================================================
+ * Zweite Datei im selben Apps-Script-Projekt wie „fortuna-fotos-ordner.gs“
+ * (nutzt dessen TABELLE_ID und Ordner-Funktionen).
+ *
+ * Was es kann:
+ * - Anmeldung per E-Mail-Code (kein Passwort). Die E-Mail-Adresse wird NUR gespeichert,
+ *   wenn das Mitglied zustimmt; sonst nur ein nicht umkehrbarer Schlüssel.
+ * - Ersteller (= Besitzer dieses Skripts) sieht Seitenaufrufe und Mitglieder,
+ *   vergibt die Rolle „Fotograf“ und kann um E-Mail-Freigabe bitten.
+ * - Fotografen und Ersteller laden Spielfotos (in den Drive-Ordner des Spiels)
+ *   und Spielerfotos (Link landet im Reiter „Spieler“/„Trainer“) direkt über die Webseite hoch.
+ * - Zählt Seitenaufrufe anonym (ohne Cookies, ohne IP-Adresse).
+ *
+ * Einrichten: siehe README, Abschnitt „Mitgliederbereich“.
+ */
+
+var MITGLIEDER_REITER = "Mitglieder";
+var BESUCHE_REITER = "Besuche";
+var SPIELERFOTOS_ORDNER = "Spielerfotos";
+var SEITEN = ["start", "spielplan", "mannschaft", "galerie", "kontakt", "impressum", "intern"];
+var ROLLEN = ["mitglied", "fotograf"];
+var ZEITZONE = "Europe/Berlin";
+var SITZUNG_TAGE = 180;
+var MAX_BILD_BYTES = 8 * 1024 * 1024;
+var KOPF_MITGLIEDER = ["ID", "Schlüssel", "Name", "E-Mail (nur mit Freigabe)", "Freigabe",
+  "Rolle", "Registriert", "Zuletzt da", "Seitenaufrufe", "Freigabe angefragt"];
+var SP = { id: 0, schluessel: 1, name: 2, email: 3, freigabe: 4, rolle: 5, registriert: 6, zuletzt: 7, aufrufe: 8, angefragt: 9 };
+
+/* ---------- Einstieg ---------- */
+
+function doGet() {
+  return antwort_({ ok: true, dienst: "Fortuna Mitgliederbereich" });
+}
+
+function doPost(e) {
+  var anfrage;
+  try {
+    anfrage = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+  } catch (err) {
+    return antwort_({ ok: false, fehler: "Ungültige Anfrage." });
+  }
+  var aktionen = {
+    besuch: besuch_,
+    code_anfordern: codeAnfordern_,
+    code_pruefen: codePruefen_,
+    profil: profil_,
+    profil_speichern: profilSpeichern_,
+    konto_loeschen: kontoLoeschen_,
+    uebersicht: uebersicht_,
+    rolle_setzen: rolleSetzen_,
+    freigabe_anfragen: freigabeAnfragen_,
+    spielfoto_hochladen: spielfotoHochladen_,
+    spielerfoto_hochladen: spielerfotoHochladen_
+  };
+  var f = aktionen[anfrage.aktion];
+  if (!f) return antwort_({ ok: false, fehler: "Unbekannte Aktion." });
+  try {
+    var ergebnis = f(anfrage) || {};
+    ergebnis.ok = true;
+    return antwort_(ergebnis);
+  } catch (err) {
+    var meldung = err && err.oeffentlich ? err.message : "Interner Fehler. Bitte später erneut versuchen.";
+    if (!(err && err.oeffentlich)) console.error(err && err.stack || err);
+    return antwort_({ ok: false, fehler: meldung, code: err && err.code || "" });
+  }
+}
+
+function antwort_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function fehler_(text, code) {
+  var e = new Error(text);
+  e.oeffentlich = true;
+  e.code = code || "";
+  return e;
+}
+
+/* ---------- Seitenaufrufe ---------- */
+
+function besuch_(a) {
+  var seite = String(a.seite || "");
+  if (SEITEN.indexOf(seite) < 0) return {};
+  var sperre = LockService.getScriptLock();
+  if (!sperre.tryLock(8000)) return {}; // lieber einen Aufruf nicht zählen als die Seite bremsen
+  try {
+    var reiter = besucheReiter_();
+    var heute = Utilities.formatDate(new Date(), ZEITZONE, "yyyy-MM-dd");
+    var letzte = reiter.getLastRow();
+    var spalte = SEITEN.indexOf(seite) + 2;
+    var zeile = letzte;
+    if (letzte < 2 || String(reiter.getRange(letzte, 1).getDisplayValue()) !== heute) {
+      var leer = [heute];
+      for (var i = 0; i < SEITEN.length + 1; i++) leer.push(0);
+      reiter.appendRow(leer);
+      zeile = reiter.getLastRow();
+    }
+    var zelle = reiter.getRange(zeile, spalte);
+    zelle.setValue((Number(zelle.getValue()) || 0) + 1);
+    var gesamt = reiter.getRange(zeile, SEITEN.length + 2);
+    gesamt.setValue((Number(gesamt.getValue()) || 0) + 1);
+
+    var m = a.token ? mitgliedAusToken_(a.token, true) : null;
+    if (m) {
+      var r = m.reiter;
+      r.getRange(m.zeile, SP.zuletzt + 1).setValue(new Date());
+      var auf = r.getRange(m.zeile, SP.aufrufe + 1);
+      auf.setValue((Number(auf.getValue()) || 0) + 1);
+    }
+  } finally {
+    sperre.releaseLock();
+  }
+  return {};
+}
+
+/* ---------- Anmeldung ---------- */
+
+function codeAnfordern_(a) {
+  var email = emailPruefen_(a.email);
+  var cache = CacheService.getScriptCache();
+  var key = schluessel_(email);
+  if (cache.get("warte:" + key)) throw fehler_("Bitte warte eine Minute, bevor du einen neuen Code anforderst.", "warten");
+  var anzahl = Number(cache.get("anz:" + key) || 0);
+  if (anzahl >= 5) throw fehler_("Zu viele Codes angefordert. Bitte versuche es in einer Stunde erneut.", "warten");
+  if (MailApp.getRemainingDailyQuota() < 3) throw fehler_("Heute können keine weiteren Codes verschickt werden. Bitte morgen erneut versuchen.", "kontingent");
+
+  var code = zufallsCode_();
+  cache.put("code:" + key, JSON.stringify({ code: code, versuche: 0 }), 600);
+  cache.put("warte:" + key, "1", 60);
+  cache.put("anz:" + key, String(anzahl + 1), 3600);
+  MailApp.sendEmail({
+    to: email,
+    name: "SV Fortuna Genthin",
+    subject: code + " ist dein Anmeldecode – SV Fortuna Genthin",
+    body: "Hallo,\n\ndein Anmeldecode für den Mitgliederbereich der Webseite des SV Fortuna Genthin lautet:\n\n    " +
+      code + "\n\nDer Code ist 10 Minuten gültig. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail einfach.\n\nForza Fortuna!"
+  });
+  return {};
+}
+
+function codePruefen_(a) {
+  var email = emailPruefen_(a.email);
+  var key = schluessel_(email);
+  var cache = CacheService.getScriptCache();
+  var roh = cache.get("code:" + key);
+  if (!roh) throw fehler_("Der Code ist abgelaufen. Bitte fordere einen neuen an.", "abgelaufen");
+  var eintrag = JSON.parse(roh);
+  var eingabe = String(a.code || "").replace(/\D/g, "");
+  if (eingabe !== eintrag.code) {
+    eintrag.versuche++;
+    if (eintrag.versuche >= 5) cache.remove("code:" + key);
+    else cache.put("code:" + key, JSON.stringify(eintrag), 600);
+    throw fehler_("Der Code stimmt nicht.", "falsch");
+  }
+  cache.remove("code:" + key);
+
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(20000);
+  var m;
+  try {
+    m = mitgliedSuchen_("schluessel", key);
+    if (!m) {
+      var reiter = mitgliederReiter_();
+      var zeile = [];
+      zeile[SP.id] = Utilities.getUuid().slice(0, 8);
+      zeile[SP.schluessel] = key;
+      zeile[SP.name] = "";
+      zeile[SP.email] = "";
+      zeile[SP.freigabe] = "";       // leer = noch nicht gefragt
+      zeile[SP.rolle] = "mitglied";
+      zeile[SP.registriert] = new Date();
+      zeile[SP.zuletzt] = new Date();
+      zeile[SP.aufrufe] = 0;
+      zeile[SP.angefragt] = "";
+      reiter.appendRow(zeile);
+      m = mitgliedSuchen_("schluessel", key);
+    }
+  } finally {
+    sperre.releaseLock();
+  }
+  return { token: tokenErstellen_(m.daten[SP.id]), profil: profilDaten_(m, email) };
+}
+
+/* ---------- Profil ---------- */
+
+function profil_(a) {
+  var m = mitgliedPflicht_(a.token);
+  return { profil: profilDaten_(m, a.email) };
+}
+
+function profilSpeichern_(a) {
+  var m = mitgliedPflicht_(a.token);
+  var name = String(a.name || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  var freigabe = a.freigabe === true;
+  var email = "";
+  if (freigabe) {
+    email = emailPruefen_(a.email);
+    // Nur die eigene, bei der Anmeldung bestätigte Adresse darf freigegeben werden
+    if (schluessel_(email) !== m.daten[SP.schluessel]) throw fehler_("Diese E-Mail-Adresse gehört nicht zu deinem Konto.");
+  }
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(20000);
+  try {
+    var r = m.reiter;
+    r.getRange(m.zeile, SP.name + 1).setValue(name);
+    r.getRange(m.zeile, SP.email + 1).setValue(freigabe ? email : "");
+    r.getRange(m.zeile, SP.freigabe + 1).setValue(freigabe ? "ja" : "nein");
+    r.getRange(m.zeile, SP.angefragt + 1).setValue("");
+  } finally {
+    sperre.releaseLock();
+  }
+  return { profil: profilDaten_(mitgliedSuchen_("id", m.daten[SP.id]), a.email) };
+}
+
+function kontoLoeschen_(a) {
+  var m = mitgliedPflicht_(a.token);
+  if (istErsteller_(m, a.email)) throw fehler_("Das Konto des Erstellers kann nicht gelöscht werden.");
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(20000);
+  try {
+    var frisch = mitgliedSuchen_("id", m.daten[SP.id]);
+    if (frisch) frisch.reiter.deleteRow(frisch.zeile);
+  } finally {
+    sperre.releaseLock();
+  }
+  return {};
+}
+
+function profilDaten_(m, email) {
+  var d = m.daten;
+  var ersteller = istErsteller_(m, email);
+  return {
+    id: d[SP.id],
+    name: String(d[SP.name] || ""),
+    freigabe: d[SP.freigabe] === "ja",
+    gefragt: d[SP.freigabe] === "ja" || d[SP.freigabe] === "nein",
+    angefragt: !!d[SP.angefragt],
+    rolle: ersteller ? "ersteller" : (ROLLEN.indexOf(d[SP.rolle]) >= 0 ? d[SP.rolle] : "mitglied"),
+    darfHochladen: ersteller || d[SP.rolle] === "fotograf",
+    istErsteller: ersteller
+  };
+}
+
+/* ---------- Ersteller: Übersicht & Rechte ---------- */
+
+function uebersicht_(a) {
+  erstellerPflicht_(a);
+  var besuche = [];
+  var r = besucheReiter_();
+  var letzte = r.getLastRow();
+  if (letzte > 1) {
+    var von = Math.max(2, letzte - 59);
+    besuche = r.getRange(von, 1, letzte - von + 1, SEITEN.length + 2).getDisplayValues().map(function (z) {
+      var o = { datum: z[0], gesamt: Number(z[SEITEN.length + 1]) || 0, seiten: {} };
+      SEITEN.forEach(function (s, i) { o.seiten[s] = Number(z[i + 1]) || 0; });
+      return o;
+    });
+  }
+  var mr = mitgliederReiter_();
+  var ml = mr.getLastRow();
+  var zeilen = ml > 1 ? mr.getRange(2, 1, ml - 1, KOPF_MITGLIEDER.length).getValues() : [];
+  var ersteller = erstellerSchluessel_();
+  var mitglieder = zeilen.filter(function (z) { return z[SP.id]; }).map(function (z) {
+    var frei = z[SP.freigabe] === "ja";
+    return {
+      id: String(z[SP.id]),
+      name: String(z[SP.name] || ""),
+      email: frei ? String(z[SP.email] || "") : "",
+      freigabe: frei ? "ja" : (z[SP.freigabe] === "nein" ? "nein" : "offen"),
+      angefragt: !!z[SP.angefragt],
+      rolle: z[SP.schluessel] === ersteller ? "ersteller" : (ROLLEN.indexOf(z[SP.rolle]) >= 0 ? z[SP.rolle] : "mitglied"),
+      registriert: datumIso_(z[SP.registriert]),
+      zuletzt: datumIso_(z[SP.zuletzt]),
+      aufrufe: Number(z[SP.aufrufe]) || 0
+    };
+  });
+  return { besuche: besuche, seiten: SEITEN, mitglieder: mitglieder };
+}
+
+function rolleSetzen_(a) {
+  erstellerPflicht_(a);
+  var rolle = String(a.rolle || "");
+  if (ROLLEN.indexOf(rolle) < 0) throw fehler_("Unbekannte Rolle.");
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(20000);
+  try {
+    var m = mitgliedSuchen_("id", String(a.id || ""));
+    if (!m) throw fehler_("Mitglied nicht gefunden.");
+    if (m.daten[SP.schluessel] === erstellerSchluessel_()) throw fehler_("Die Rolle des Erstellers kann nicht geändert werden.");
+    m.reiter.getRange(m.zeile, SP.rolle + 1).setValue(rolle);
+  } finally {
+    sperre.releaseLock();
+  }
+  return {};
+}
+
+function freigabeAnfragen_(a) {
+  erstellerPflicht_(a);
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(20000);
+  try {
+    var m = mitgliedSuchen_("id", String(a.id || ""));
+    if (!m) throw fehler_("Mitglied nicht gefunden.");
+    m.reiter.getRange(m.zeile, SP.angefragt + 1).setValue(new Date());
+  } finally {
+    sperre.releaseLock();
+  }
+  return {};
+}
+
+/* ---------- Fotos hochladen ---------- */
+
+function spielfotoHochladen_(a) {
+  var m = mitgliedPflicht_(a.token);
+  hochladenPflicht_(m, a.email);
+  var datum = String(a.datum || "");
+  var gegner = String(a.gegner || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || !gegner) throw fehler_("Spiel nicht erkannt.");
+  var blob = bildBlob_(a.daten, (a.dateiname || "foto") + ".jpg");
+
+  var ordner;
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(30000);
+  try {
+    var reiter = reiter_();
+    var tz = tabelle_().getSpreadsheetTimeZone();
+    var letzte = reiter.getLastRow();
+    var zeilen = letzte > 1 ? reiter.getRange(2, 1, letzte - 1, 3).getValues().map(function (z) {
+      return [datumText_(z[0], tz), String(z[1] || "").trim(), String(z[2] || "").trim()];
+    }) : [];
+    var zeile = passendeZeile_(zeilen, { datum: datum, gegner: gegner });
+    var id = zeile && /\/folders\/([a-zA-Z0-9_-]+)/.exec(zeile[2]);
+    if (id) {
+      ordner = DriveApp.getFolderById(id[1]);
+    } else {
+      ordner = unterordner_(hauptordner_(), datum + " " + gegner.replace(/[\/\\]/g, "-"));
+      reiter.getRange("A:A").setNumberFormat("@");
+      if (zeile) {
+        var nr = zeilen.indexOf(zeile) + 2;
+        reiter.getRange(nr, 3).setValue(ordner.getUrl());
+      } else {
+        reiter.appendRow([datum, gegner, ordner.getUrl()]);
+      }
+    }
+  } finally {
+    sperre.releaseLock();
+  }
+  var datei = ordner.createFile(blob);
+  datei.setDescription("Hochgeladen über die Webseite von " + (m.daten[SP.name] || "Mitglied " + m.daten[SP.id]));
+  return { ordner: ordner.getUrl() };
+}
+
+function spielerfotoHochladen_(a) {
+  var m = mitgliedPflicht_(a.token);
+  hochladenPflicht_(m, a.email);
+  var reiterName = a.reiter === "Trainer" ? "Trainer" : "Spieler";
+  var name = String(a.name || "").replace(/\s+/g, " ").trim();
+  if (!name) throw fehler_("Kein Name angegeben.");
+  var blob = bildBlob_(a.daten, "spielerfoto.jpg"); // prüft das Bild vor allen Änderungen
+
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(30000);
+  try {
+    var reiter = tabelle_().getSheetByName(reiterName);
+    if (!reiter) throw fehler_("Reiter „" + reiterName + "“ fehlt in der Google-Tabelle.");
+    var breite = Math.max(1, reiter.getLastColumn());
+    var kopf = reiter.getRange(1, 1, 1, breite).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    var nameSp = kopf.indexOf("name");
+    if (nameSp < 0) throw fehler_("Im Reiter „" + reiterName + "“ fehlt die Spalte „Name“.");
+    var fotoSp = kopf.indexOf("foto");
+    if (fotoSp < 0) {
+      fotoSp = breite;
+      reiter.getRange(1, fotoSp + 1).setValue("Foto").setFontWeight("bold");
+    }
+    var letzte = reiter.getLastRow();
+    var namen = letzte > 1 ? reiter.getRange(2, nameSp + 1, letzte - 1, 1).getValues() : [];
+    var nr = -1;
+    for (var i = 0; i < namen.length; i++) {
+      if (String(namen[i][0]).replace(/\s+/g, " ").trim().toLowerCase() === name.toLowerCase()) { nr = i + 2; break; }
+    }
+    if (nr < 0) throw fehler_("„" + name + "“ steht nicht im Reiter „" + reiterName + "“.");
+    // Dateiname nach der Schreibweise in der Tabelle – so wird ein altes Foto sicher ersetzt
+    var echterName = String(namen[nr - 2][0]).replace(/\s+/g, " ").trim();
+    blob.setName(echterName.replace(/[\/\\:*?"<>|]/g, "-").slice(0, 60) + ".jpg");
+
+    var ordner = unterordner_(hauptordner_(), SPIELERFOTOS_ORDNER);
+    var alte = ordner.getFilesByName(blob.getName());
+    while (alte.hasNext()) alte.next().setTrashed(true);
+    var datei = ordner.createFile(blob);
+    teilen_(datei);
+    var link = "https://drive.google.com/file/d/" + datei.getId() + "/view";
+    reiter.getRange(nr, fotoSp + 1).setValue(link);
+  } finally {
+    sperre.releaseLock();
+  }
+  return { link: link };
+}
+
+function bildBlob_(daten, dateiname) {
+  var b64 = String(daten || "").replace(/^data:[^,]*,/, "");
+  if (!b64) throw fehler_("Kein Bild erhalten.");
+  var bytes;
+  try { bytes = Utilities.base64Decode(b64); } catch (e) { throw fehler_("Bild beschädigt."); }
+  if (bytes.length > MAX_BILD_BYTES) throw fehler_("Bild zu groß (höchstens 8 MB).");
+  // Nur echte JPEG-Dateien annehmen (die Webseite wandelt jedes Foto in JPEG um)
+  if ((bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8 || (bytes[2] & 255) !== 0xFF) throw fehler_("Nur JPEG-Bilder erlaubt.");
+  var name = String(dateiname).replace(/[\/\\:*?"<>|]/g, "-").slice(0, 100);
+  return Utilities.newBlob(bytes, "image/jpeg", name);
+}
+
+/* ---------- Mitglieder & Sitzungen ---------- */
+
+function mitgliederReiter_() {
+  var t = tabelle_();
+  var r = t.getSheetByName(MITGLIEDER_REITER);
+  if (!r) {
+    r = t.insertSheet(MITGLIEDER_REITER);
+    r.getRange(1, 1, 1, KOPF_MITGLIEDER.length).setValues([KOPF_MITGLIEDER]).setFontWeight("bold");
+    r.setFrozenRows(1);
+  }
+  return r;
+}
+
+function besucheReiter_() {
+  var t = tabelle_();
+  var r = t.getSheetByName(BESUCHE_REITER);
+  if (!r) {
+    r = t.insertSheet(BESUCHE_REITER);
+    var kopf = ["Datum"].concat(SEITEN.map(function (s) { return s.charAt(0).toUpperCase() + s.slice(1); }), ["Gesamt"]);
+    r.getRange(1, 1, 1, kopf.length).setValues([kopf]).setFontWeight("bold");
+    r.getRange("A:A").setNumberFormat("@");
+    r.setFrozenRows(1);
+  }
+  return r;
+}
+
+function mitgliedSuchen_(feld, wert) {
+  if (!wert) return null;
+  var r = mitgliederReiter_();
+  var letzte = r.getLastRow();
+  if (letzte < 2) return null;
+  var zeilen = r.getRange(2, 1, letzte - 1, KOPF_MITGLIEDER.length).getValues();
+  for (var i = 0; i < zeilen.length; i++) {
+    if (String(zeilen[i][SP[feld]]) === String(wert)) return { reiter: r, zeile: i + 2, daten: zeilen[i] };
+  }
+  return null;
+}
+
+function mitgliedAusToken_(token, stumm) {
+  var teile = String(token || "").split(".");
+  if (teile.length !== 3) return null;
+  var nutzlast = teile[0] + "." + teile[1];
+  if (signatur_(nutzlast) !== teile[2]) return null;
+  if (Number(teile[1]) < Date.now()) return null;
+  return mitgliedSuchen_("id", teile[0]);
+}
+
+function mitgliedPflicht_(token) {
+  var m = mitgliedAusToken_(token);
+  if (!m) throw fehler_("Bitte melde dich erneut an.", "abgemeldet");
+  return m;
+}
+
+function tokenErstellen_(id) {
+  var nutzlast = id + "." + (Date.now() + SITZUNG_TAGE * 86400000);
+  return nutzlast + "." + signatur_(nutzlast);
+}
+
+function istErsteller_(m, email) {
+  return m.daten[SP.schluessel] === erstellerSchluessel_();
+}
+
+function erstellerSchluessel_() {
+  return schluessel_(Session.getEffectiveUser().getEmail());
+}
+
+function erstellerPflicht_(a) {
+  var m = mitgliedPflicht_(a.token);
+  if (!istErsteller_(m)) throw fehler_("Nur der Ersteller darf das.", "verboten");
+  return m;
+}
+
+function hochladenPflicht_(m, email) {
+  if (!istErsteller_(m) && m.daten[SP.rolle] !== "fotograf") {
+    throw fehler_("Du hast noch keine Berechtigung zum Hochladen. Der Ersteller kann sie dir geben.", "verboten");
+  }
+}
+
+/* ---------- Kleinkram ---------- */
+
+function emailPruefen_(email) {
+  var e = String(email || "").trim().toLowerCase();
+  if (e.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw fehler_("Bitte gib eine gültige E-Mail-Adresse ein.");
+  return e;
+}
+
+function geheimnis_() {
+  var p = PropertiesService.getScriptProperties();
+  var g = p.getProperty("GEHEIMNIS");
+  if (!g) {
+    g = Utilities.getUuid() + Utilities.getUuid();
+    p.setProperty("GEHEIMNIS", g);
+  }
+  return g;
+}
+
+function signatur_(text) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, geheimnis_())).replace(/=+$/, "");
+}
+
+function schluessel_(email) {
+  return signatur_("email:" + String(email || "").trim().toLowerCase());
+}
+
+function zufallsCode_() {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid());
+  var zahl = 0;
+  for (var i = 0; i < 6; i++) zahl = (zahl * 256 + (bytes[i] & 255)) % 1000000007;
+  return ("000000" + (zahl % 1000000)).slice(-6);
+}
+
+function datumIso_(wert) {
+  if (wert instanceof Date) return Utilities.formatDate(wert, ZEITZONE, "yyyy-MM-dd'T'HH:mm");
+  return String(wert || "");
+}

@@ -339,3 +339,87 @@ section + section { margin-top: 28px; }
 .galerie-karte .unten .button { width: 100%; justify-content: center; }
 button.button { font: inherit; cursor: pointer; }
 .drive-ordner { width: 100%; height: 340px; border: 1px solid var(--rand, #dde5df); border-radius: 10px; background: #fff; }
+
+/* ---------- Mitgliederbereich ---------- */
+.konto-link {
+  margin-left: auto; display: flex; align-items: center; gap: 6px;
+  color: var(--weiss); text-decoration: none; font-weight: 600; font-size: .85rem;
+  padding: 8px 10px; border-radius: 8px; min-height: 44px;
+}
+.konto-link svg { width: 24px; height: 24px; flex: none; }
+.konto-link:hover, .konto-link[aria-current="page"] { background: rgba(255,255,255,.14); }
+@media (max-width: 519px) { .konto-text { display: none; } .konto-link { padding: 8px; } }
+.schalter strong { overflow-wrap: anywhere; }
+@media (min-width: 820px) { .konto-link { margin-left: 8px; } }
+
+#inhalt > section + section, #inhalt > .karte + .karte { margin-top: 16px; }
+.karte h2 svg { width: 22px; height: 22px; vertical-align: -4px; color: var(--gruen); }
+.formular { display: grid; gap: 8px; margin-top: 12px; }
+.formular[hidden] { display: none; }
+.formular label { font-weight: 600; font-size: .92rem; }
+.formular label small { font-weight: 400; color: var(--text-leise); }
+.formular input[type=email], .formular input[type=text], .formular select, .formular input[type=file] {
+  font: inherit; width: 100%; min-height: 48px; padding: 10px 12px;
+  border: 1.5px solid var(--rand); border-radius: 10px; background: var(--weiss); color: var(--text);
+}
+.formular input[type=file] { padding: 9px; }
+.formular input:focus, .formular select:focus { border-color: var(--gruen); outline: none; box-shadow: 0 0 0 3px rgba(241,208,9,.45); }
+.formular .button { margin-top: 6px; }
+.button:disabled { opacity: .65; cursor: default; }
+.buttons.zwei { display: grid; gap: 10px; }
+@media (min-width: 560px) { .buttons.zwei { grid-template-columns: 1fr 1fr; } }
+.schalter { display: flex; gap: 10px; align-items: flex-start; font-weight: 400 !important; padding: 8px 0; }
+.schalter input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--gruen); flex: none; }
+.link-knopf { background: none; border: 0; padding: 10px 0; font: inherit; font-weight: 600; color: var(--gruen); cursor: pointer; text-align: left; }
+.link-knopf.gefahr { color: var(--niederlage); }
+.knopfzeile { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 8px; }
+.meldung { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .92rem; }
+.meldung.ok { background: var(--gruen-hell); color: var(--gruen-dunkel); }
+.meldung.fehler { background: #fdecea; color: #7a1610; }
+.klein { font-size: .85rem; color: var(--text-leise); margin: 10px 0 0; }
+.leise { color: var(--text-leise); }
+.haken { margin: 0; padding-left: 1.2em; }
+.haken li + li { margin-top: 6px; }
+.zustimmung { border-top: 4px solid var(--gelb); }
+.rolle-abzeichen { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 3px 9px; border-radius: 99px; background: var(--gruen-hell); color: var(--gruen-dunkel); white-space: nowrap; }
+.rolle-ersteller { background: var(--gruen-tief); color: var(--weiss); }
+.rolle-fotograf { background: #fff4c2; color: #5c4500; }
+.fortschritt { margin-top: 14px; }
+.fortschritt .balken { height: 10px; background: var(--gruen-hell); border-radius: 99px; overflow: hidden; }
+.fortschritt .balken span { display: block; height: 100%; width: 0; background: var(--gruen); border-radius: 99px; transition: width .3s; }
+.fortschritt p { margin: 6px 0 0; font-size: .9rem; color: var(--text-leise); }
+.vorschau img { width: 140px; height: 140px; object-fit: cover; border-radius: 12px; border: 1px solid var(--rand); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Kennzahlen + Säulendiagramm (eine Reihe, Vereinsgrün) */
+.kacheln { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 12px 0 18px; }
+.kacheln div { background: var(--gruen-hell); border-radius: 10px; padding: 10px 4px; }
+.kacheln b { display: block; font-size: 1.5rem; color: var(--gruen-dunkel); font-variant-numeric: tabular-nums; }
+.kacheln span { font-size: .75rem; color: var(--text-leise); font-weight: 600; text-transform: uppercase; }
+.diagramm { position: relative; }
+.saeulen { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--rand); }
+.saeule { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; cursor: default; outline: none; }
+.saeule span { display: block; width: 100%; background: var(--gruen); border-radius: 4px 4px 0 0; min-height: 0; }
+.saeule:hover span, .saeule:focus span { background: var(--gruen-dunkel); }
+.saeule:hover::after, .saeule:focus::after {
+  content: attr(data-tipp); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--weiss); font-size: .75rem; font-weight: 600; white-space: nowrap;
+  padding: 4px 8px; border-radius: 6px; pointer-events: none; z-index: 2;
+}
+.saeule:first-child:hover::after, .saeule:first-child:focus::after { left: 0; transform: none; }
+.saeule:last-child:hover::after, .saeule:last-child:focus::after { left: auto; right: 0; transform: none; }
+.achse { display: flex; justify-content: space-between; font-size: .75rem; color: var(--text-leise); margin-top: 4px; }
+.tabelle { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: .95rem; }
+.tabelle caption { text-align: left; font-weight: 700; margin-bottom: 6px; }
+.tabelle td { padding: 8px 0; border-bottom: 1px solid var(--rand); }
+.tabelle .zahl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.mitglieder { list-style: none; margin: 12px 0 0; padding: 0; }
+.mitglied { padding: 12px 0; border-bottom: 1px solid var(--rand); }
+.mitglied:last-child { border-bottom: 0; }
+.mitglied-kopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mitglied-mail { margin-top: 4px; font-size: .92rem; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.mitglied-meta { margin-top: 4px; font-size: .8rem; color: var(--text-leise); }
+.rolle-wahl select { font: inherit; font-size: .9rem; min-height: 40px; padding: 6px 8px; border: 1.5px solid var(--rand); border-radius: 8px; background: var(--weiss); max-width: 100%; }
+.mini-knopf { font: inherit; font-size: .8rem; font-weight: 700; color: var(--gruen-dunkel); background: var(--gruen-hell); border: 0; border-radius: 99px; padding: 6px 12px; min-height: 32px; cursor: pointer; }
+.mini-knopf:disabled { cursor: default; opacity: .8; }
