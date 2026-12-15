@@ -7,7 +7,7 @@ Webseite der Herrenmannschaft (Kreisliga). Reines HTML, CSS und JavaScript – l
 | Datei | Inhalt |
 |---|---|
 | `daten/spiele.json` | Spiele & Ergebnisse (automatisch von fussball.de) + Google-Drive-Links |
-| `daten/verein.json` | Kontaktdaten, Trainingszeiten, Social-Media-Links, Link zur Google-Tabelle |
+| `daten/verein.json` | Kontaktdaten, Trainingszeiten, Social-Media-Links, Link zur Google-Tabelle, Adresse des Mitgliederbereichs |
 | **Google-Tabelle** | Spieler, Trainer und Foto-Ordner – vom Handy pflegbar (siehe unten) |
 | `impressum.html` | Impressum (Pflichtangaben) |
 | `bilder/logo.png` | Vereinslogo (Tab-Symbole: `favicon-48.png`, `apple-touch-icon.png`) |
@@ -104,6 +104,50 @@ wird es vom Abruf nie verändert:
 ```
 
 `ergebnis`: zuerst unsere Tore, z. B. `"3:1"`.
+
+## Mitgliederbereich (Anmelden, Besucher, Rechte, Fotos hochladen)
+
+Die Seite **`intern.html`** (Symbol oben rechts) bietet:
+
+- **Anmelden per E-Mail-Code** – kein Passwort. Beim ersten Mal fragt die Seite:
+  *„Darf der Ersteller deine E-Mail-Adresse sehen?“* Ohne Zustimmung wird die Adresse
+  nicht gespeichert (nur ein nicht umkehrbarer Schlüssel).
+- **Für dich als Ersteller:** Seitenaufrufe (heute / 7 / 30 Tage, pro Seite, anonym)
+  und die Liste aller angemeldeten Mitglieder mit Name, E-Mail (falls freigegeben),
+  letztem Besuch und Aufrufen. Pro Mitglied: **„Freigabe anfragen“** (das Mitglied wird beim
+  nächsten Besuch gefragt) und die Rolle **Mitglied ↔ Fotograf**.
+- **Fotografen und du** laden **Spielfotos** (landen im Drive-Ordner des Spiels und sofort in der
+  Galerie) und **Spielerfotos** (ersetzen das Bild auf „Team“) direkt über die Webseite hoch.
+  Fotos werden vorher automatisch verkleinert.
+
+Ersteller ist automatisch, wem das Apps-Script gehört – melde dich mit **dieser** Google-Mail-Adresse an.
+
+### Einmalig einrichten (ca. 10 Minuten, am Computer)
+
+1. **script.google.com** → dein Projekt „Fortuna Foto-Ordner“ öffnen.
+2. Links bei **Dateien** auf **+ → Skript** → Name `Mitglieder` → Inhalt von
+   `vorlagen/fortuna-mitglieder.gs` einfügen → **Speichern**.
+3. Oben rechts **Bereitstellen → Neue Bereitstellung** → Zahnrad → **Web-App**:
+   - Beschreibung: `Mitgliederbereich`
+   - Ausführen als: **Ich**
+   - Zugriff: **Jeder**
+   → **Bereitstellen** → Zugriff erlauben (wie beim ersten Einrichten: *Erweitert → … (unsicher) → Zulassen*;
+   neu ist das Recht, E-Mails in deinem Namen zu senden – für die Anmeldecodes).
+4. Die angezeigte **Web-App-URL** (endet auf `/exec`) kopieren und in `daten/verein.json`
+   bei `"mitglieder_dienst": ""` einfügen.
+5. Auf der Webseite oben rechts auf das Personen-Symbol → mit deiner Google-Mail-Adresse anmelden.
+   Die Reiter „Mitglieder“ und „Besuche“ legt das Skript in der Google-Tabelle selbst an.
+
+**Wichtig nach jeder Änderung am Skript:** *Bereitstellen → Bereitstellungen verwalten → Stift →
+Version: „Neue Version“ → Bereitstellen.* Die URL bleibt gleich.
+
+### Grenzen
+
+- **Wer** die Seite besucht hat, ist nur bei angemeldeten Mitgliedern sichtbar. Alle anderen
+  werden nur anonym gezählt – das ist ohne Einwilligung rechtlich nicht anders erlaubt.
+- Google erlaubt mit einem normalen Konto **100 E-Mails pro Tag** (Anmeldecodes).
+- Rechte entziehen: Rolle wieder auf „Mitglied“ stellen. Mitglieder löschen ihr Konto selbst
+  unter „Mein Bereich“; du kannst eine Zeile auch direkt im Reiter „Mitglieder“ löschen.
 
 ## Neue Saison
 
