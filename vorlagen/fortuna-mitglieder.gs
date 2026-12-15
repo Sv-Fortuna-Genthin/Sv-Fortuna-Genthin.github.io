@@ -1,8 +1,9 @@
 /**
  * SV Fortuna Genthin – Mitgliederbereich (Web-App)
  * ================================================
- * Zweite Datei im selben Apps-Script-Projekt wie „fortuna-fotos-ordner.gs“
- * (nutzt dessen TABELLE_ID und Ordner-Funktionen).
+ * Eigenständig: funktioniert allein in einem eigenen Apps-Script-Projekt
+ * oder als zweite Datei neben „fortuna-fotos-ordner.gs“ (alle Namen hier enden auf „M_“,
+ * damit sich nichts in die Quere kommt).
  *
  * Was es kann:
  * - Anmeldung per E-Mail-Code (kein Passwort). Die E-Mail-Adresse wird NUR gespeichert,
@@ -16,6 +17,8 @@
  * Einrichten: siehe README, Abschnitt „Mitgliederbereich“.
  */
 
+var TABELLE_ID_M = "1xGZNilJi7OiQvPXLQw08KWU7BjYUEr0qP9SOl8Tt9FM"; // ID der Google-Tabelle (aus ihrem Link)
+var FOTO_ORDNER_M = "Fortuna Fotos";
 var MITGLIEDER_REITER = "Mitglieder";
 var BESUCHE_REITER = "Besuche";
 var SPIELERFOTOS_ORDNER = "Spielerfotos";
@@ -324,18 +327,18 @@ function spielfotoHochladen_(a) {
   var sperre = LockService.getScriptLock();
   sperre.waitLock(30000);
   try {
-    var reiter = reiter_();
-    var tz = tabelle_().getSpreadsheetTimeZone();
+    var reiter = reiterM_();
+    var tz = tabelleM_().getSpreadsheetTimeZone();
     var letzte = reiter.getLastRow();
     var zeilen = letzte > 1 ? reiter.getRange(2, 1, letzte - 1, 3).getValues().map(function (z) {
-      return [datumText_(z[0], tz), String(z[1] || "").trim(), String(z[2] || "").trim()];
+      return [datumTextM_(z[0], tz), String(z[1] || "").trim(), String(z[2] || "").trim()];
     }) : [];
-    var zeile = passendeZeile_(zeilen, { datum: datum, gegner: gegner });
+    var zeile = passendeZeileM_(zeilen, { datum: datum, gegner: gegner });
     var id = zeile && /\/folders\/([a-zA-Z0-9_-]+)/.exec(zeile[2]);
     if (id) {
       ordner = DriveApp.getFolderById(id[1]);
     } else {
-      ordner = unterordner_(hauptordner_(), datum + " " + gegner.replace(/[\/\\]/g, "-"));
+      ordner = unterordnerM_(hauptordnerM_(), datum + " " + gegner.replace(/[\/\\]/g, "-"));
       reiter.getRange("A:A").setNumberFormat("@");
       if (zeile) {
         var nr = zeilen.indexOf(zeile) + 2;
@@ -363,7 +366,7 @@ function spielerfotoHochladen_(a) {
   var sperre = LockService.getScriptLock();
   sperre.waitLock(30000);
   try {
-    var reiter = tabelle_().getSheetByName(reiterName);
+    var reiter = tabelleM_().getSheetByName(reiterName);
     if (!reiter) throw fehler_("Reiter „" + reiterName + "“ fehlt in der Google-Tabelle.");
     var breite = Math.max(1, reiter.getLastColumn());
     var kopf = reiter.getRange(1, 1, 1, breite).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
@@ -385,11 +388,11 @@ function spielerfotoHochladen_(a) {
     var echterName = String(namen[nr - 2][0]).replace(/\s+/g, " ").trim();
     blob.setName(echterName.replace(/[\/\\:*?"<>|]/g, "-").slice(0, 60) + ".jpg");
 
-    var ordner = unterordner_(hauptordner_(), SPIELERFOTOS_ORDNER);
+    var ordner = unterordnerM_(hauptordnerM_(), SPIELERFOTOS_ORDNER);
     var alte = ordner.getFilesByName(blob.getName());
     while (alte.hasNext()) alte.next().setTrashed(true);
     var datei = ordner.createFile(blob);
-    teilen_(datei);
+    teilenM_(datei);
     var link = "https://drive.google.com/file/d/" + datei.getId() + "/view";
     reiter.getRange(nr, fotoSp + 1).setValue(link);
   } finally {
@@ -413,7 +416,7 @@ function bildBlob_(daten, dateiname) {
 /* ---------- Mitglieder & Sitzungen ---------- */
 
 function mitgliederReiter_() {
-  var t = tabelle_();
+  var t = tabelleM_();
   var r = t.getSheetByName(MITGLIEDER_REITER);
   if (!r) {
     r = t.insertSheet(MITGLIEDER_REITER);
@@ -424,7 +427,7 @@ function mitgliederReiter_() {
 }
 
 function besucheReiter_() {
-  var t = tabelle_();
+  var t = tabelleM_();
   var r = t.getSheetByName(BESUCHE_REITER);
   if (!r) {
     r = t.insertSheet(BESUCHE_REITER);
@@ -524,4 +527,72 @@ function zufallsCode_() {
 function datumIso_(wert) {
   if (wert instanceof Date) return Utilities.formatDate(wert, ZEITZONE, "yyyy-MM-dd'T'HH:mm");
   return String(wert || "");
+}
+
+/* ---------- Tabelle & Drive (eigene Kopien, unabhängig vom Foto-Ordner-Skript) ---------- */
+
+function tabelleM_() {
+  return SpreadsheetApp.openById(TABELLE_ID_M);
+}
+
+function reiterM_() {
+  var t = tabelleM_();
+  var r = t.getSheetByName("Fotos") || t.insertSheet("Fotos");
+  if (!String(r.getRange("A1").getValue()).trim()) {
+    r.getRange(1, 1, 1, 3).setValues([["Datum", "Gegner", "Link"]]).setFontWeight("bold");
+  }
+  return r;
+}
+
+function hauptordnerM_() {
+  var it = DriveApp.getFoldersByName(FOTO_ORDNER_M);
+  var ordner = it.hasNext() ? it.next() : DriveApp.createFolder(FOTO_ORDNER_M);
+  teilenM_(ordner);
+  return ordner;
+}
+
+function unterordnerM_(hauptordner, name) {
+  var it = hauptordner.getFoldersByName(name);
+  var ordner = it.hasNext() ? it.next() : hauptordner.createFolder(name);
+  teilenM_(ordner);
+  return ordner;
+}
+
+function teilenM_(eintrag) {
+  try {
+    if (eintrag.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK ||
+        eintrag.getSharingPermission() !== DriveApp.Permission.VIEW) {
+      eintrag.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    }
+  } catch (e) {
+    console.warn("Freigabe nicht möglich: " + e.message);
+  }
+}
+
+function passendeZeileM_(zeilen, s) {
+  var g = s.gegner.toLowerCase();
+  var amTag = zeilen.filter(function (z) { return z[0] === s.datum; });
+  return amTag.filter(function (z) {
+    var zg = z[1].toLowerCase();
+    return zg && (g.indexOf(zg) >= 0 || zg.indexOf(g) >= 0);
+  })[0] || amTag.filter(function (z) { return !z[1]; })[0] || null;
+}
+
+function datumTextM_(wert, tz) {
+  if (wert instanceof Date) return Utilities.formatDate(wert, tz, "yyyy-MM-dd");
+  var t = String(wert || "").trim();
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  if (m) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+  m = /^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})/.exec(t);
+  if (m) return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+  return t;
+}
+
+/** Zum Testen im Editor: Funktion „verbindungTesten“ auswählen → Ausführen. */
+function verbindungTesten() {
+  var t = tabelleM_();
+  Logger.log("Tabelle gefunden: %s", t.getName());
+  mitgliederReiter_();
+  besucheReiter_();
+  Logger.log("Reiter „Mitglieder“ und „Besuche“ sind bereit. Ordner: %s", hauptordnerM_().getUrl());
 }

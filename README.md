@@ -124,9 +124,12 @@ Ersteller ist automatisch, wem das Apps-Script gehört – melde dich mit **dies
 
 ### Einmalig einrichten (ca. 10 Minuten, am Computer)
 
-1. **script.google.com** → dein Projekt „Fortuna Foto-Ordner“ öffnen.
-2. Links bei **Dateien** auf **+ → Skript** → Name `Mitglieder` → Inhalt von
+1. **script.google.com** → ein Projekt öffnen oder neu anlegen. Das Skript ist eigenständig:
+   Es läuft allein in einem eigenen Projekt oder als zweite Datei neben dem Foto-Ordner-Skript.
+2. Datei `Mitglieder` anlegen (links bei **Dateien** auf **+ → Skript**) → Inhalt von
    `vorlagen/fortuna-mitglieder.gs` einfügen → **Speichern**.
+   Optional prüfen: oben die Funktion **`verbindungTesten`** wählen → **Ausführen** → im Protokoll
+   muss „Tabelle gefunden“ stehen.
 3. Oben rechts **Bereitstellen → Neue Bereitstellung** → Zahnrad → **Web-App**:
    - Beschreibung: `Mitgliederbereich`
    - Ausführen als: **Ich**
