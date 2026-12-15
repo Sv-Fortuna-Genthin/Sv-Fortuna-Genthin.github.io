@@ -105,20 +105,32 @@ wird es vom Abruf nie verändert:
 
 `ergebnis`: zuerst unsere Tore, z. B. `"3:1"`.
 
-## Mitgliederbereich (Anmelden, Besucher, Rechte, Fotos hochladen)
+## Mitgliederbereich (Anmelden, Besucher, Rechte, direkt bearbeiten)
 
 Die Seite **`intern.html`** (Symbol oben rechts) bietet:
 
-- **Anmelden per E-Mail-Code** – kein Passwort. Beim ersten Mal fragt die Seite:
-  *„Darf der Ersteller deine E-Mail-Adresse sehen?“* Ohne Zustimmung wird die Adresse
-  nicht gespeichert (nur ein nicht umkehrbarer Schlüssel).
+- **Einmal anmelden, dann nie wieder** – Name und E-Mail eingeben, 6-stelligen Code aus der
+  E-Mail eintippen. Mit **„Auf diesem Gerät angemeldet bleiben“** (vorausgewählt) bleibt man auf
+  dem Handy dauerhaft angemeldet: Jeder Besuch verlängert die Anmeldung automatisch.
+  Ohne den Haken endet sie, wenn der Browser geschlossen wird.
+- Beim ersten Mal fragt die Seite: *„Darf der Ersteller deine E-Mail-Adresse sehen?“* Ohne
+  Zustimmung wird die Adresse nicht gespeichert (nur ein nicht umkehrbarer Schlüssel).
 - **Für dich als Ersteller:** Seitenaufrufe (heute / 7 / 30 Tage, pro Seite, anonym)
   und die Liste aller angemeldeten Mitglieder mit Name, E-Mail (falls freigegeben),
-  letztem Besuch und Aufrufen. Pro Mitglied: **„Freigabe anfragen“** (das Mitglied wird beim
-  nächsten Besuch gefragt) und die Rolle **Mitglied ↔ Fotograf**.
-- **Fotografen und du** laden **Spielfotos** (landen im Drive-Ordner des Spiels und sofort in der
-  Galerie) und **Spielerfotos** (ersetzen das Bild auf „Team“) direkt über die Webseite hoch.
-  Fotos werden vorher automatisch verkleinert.
+  letztem Besuch und Aufrufen. Pro Mitglied: **„Freigabe anfragen“** und die Rolle
+  **Mitglied ↔ Helfer**.
+
+### Direkt auf der Seite bearbeiten (du und alle Helfer)
+
+Solange du angemeldet bist, erscheint auf den Seiten ein gelber **Bearbeiten-Modus**:
+
+- **Team:** Karte antippen → Name, Nummer, Position (bei Trainern: Aufgabe) und Foto ändern,
+  Foto entfernen oder die Person aus dem Team nehmen. Unter **jeder Position** und beim
+  Trainerteam gibt es **„+ hinzufügen“** für neue Spieler. Alles landet in der Google-Tabelle.
+- **Galerie:** bei jedem Spiel **„Fotos hinzufügen“** → mehrere Fotos auswählen. Sie landen im
+  Drive-Ordner des Spiels (wird beim ersten Foto angelegt).
+- Fotos werden vorher automatisch verkleinert. Du siehst Änderungen sofort; alle anderen
+  Besucher nach wenigen Minuten (Google speichert die Tabelle kurz zwischen).
 
 Ersteller ist automatisch, wem das Apps-Script gehört – melde dich mit **dieser** Google-Mail-Adresse an.
 

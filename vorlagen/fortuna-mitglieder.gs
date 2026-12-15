@@ -55,7 +55,10 @@ function doPost(e) {
     rolle_setzen: rolleSetzen_,
     freigabe_anfragen: freigabeAnfragen_,
     spielfoto_hochladen: spielfotoHochladen_,
-    spielerfoto_hochladen: spielerfotoHochladen_
+    spielerfoto_hochladen: spielerfotoHochladen_,
+    mannschaft: mannschaft_,
+    person_speichern: personSpeichern_,
+    person_loeschen: personLoeschen_
   };
   var f = aktionen[anfrage.aktion];
   if (!f) return antwort_({ ok: false, fehler: "Unbekannte Aktion." });
@@ -169,7 +172,7 @@ function codePruefen_(a) {
       var zeile = [];
       zeile[SP.id] = Utilities.getUuid().slice(0, 8);
       zeile[SP.schluessel] = key;
-      zeile[SP.name] = "";
+      zeile[SP.name] = nameSaeubern_(a.name);
       zeile[SP.email] = "";
       zeile[SP.freigabe] = "";       // leer = noch nicht gefragt
       zeile[SP.rolle] = "mitglied";
@@ -183,6 +186,12 @@ function codePruefen_(a) {
   } finally {
     sperre.releaseLock();
   }
+  // Name bei der Anmeldung nachtragen, falls noch keiner gespeichert ist
+  var neuerName = nameSaeubern_(a.name);
+  if (neuerName && !m.daten[SP.name]) {
+    m.reiter.getRange(m.zeile, SP.name + 1).setValue(neuerName);
+    m.daten[SP.name] = neuerName;
+  }
   return { token: tokenErstellen_(m.daten[SP.id]), profil: profilDaten_(m, email) };
 }
 
@@ -190,12 +199,13 @@ function codePruefen_(a) {
 
 function profil_(a) {
   var m = mitgliedPflicht_(a.token);
-  return { profil: profilDaten_(m, a.email) };
+  // Anmeldung verlängert sich bei jeder Nutzung – man bleibt dauerhaft angemeldet
+  return { profil: profilDaten_(m, a.email), token: tokenErstellen_(m.daten[SP.id]) };
 }
 
 function profilSpeichern_(a) {
   var m = mitgliedPflicht_(a.token);
-  var name = String(a.name || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  var name = nameSaeubern_(a.name);
   var freigabe = a.freigabe === true;
   var email = "";
   if (freigabe) {
@@ -595,4 +605,136 @@ function verbindungTesten() {
   mitgliederReiter_();
   besucheReiter_();
   Logger.log("Reiter „Mitglieder“ und „Besuche“ sind bereit. Ordner: %s", hauptordnerM_().getUrl());
+}
+
+/* ---------- Mannschaft direkt auf der Seite „Team“ bearbeiten ---------- */
+
+var POSITIONEN = ["Tor", "Abwehr", "Mittelfeld", "Sturm"];
+var SPALTEN_M = {
+  nummer: ["nummer", "nr", "nr.", "rückennummer", "trikotnummer"],
+  name: ["name", "vorname nachname", "spieler", "trainer"],
+  position: ["position", "pos"],
+  foto: ["foto", "bild", "foto-link", "fotolink"],
+  rolle: ["rolle", "funktion", "aufgabe"]
+};
+var STANDARD_SPALTEN = { Spieler: ["Nummer", "Name", "Position", "Foto"], Trainer: ["Name", "Rolle", "Foto"] };
+
+function nameSaeubern_(wert) {
+  return String(wert || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+/** Reiter „Spieler“ oder „Trainer“ mit Spaltenzuordnung; fehlende Spalten werden ergänzt. */
+function personenReiter_(reiterName) {
+  var t = tabelleM_();
+  var r = t.getSheetByName(reiterName);
+  if (!r) {
+    r = t.insertSheet(reiterName);
+    r.getRange(1, 1, 1, STANDARD_SPALTEN[reiterName].length).setValues([STANDARD_SPALTEN[reiterName]]).setFontWeight("bold");
+  }
+  var breite = Math.max(1, r.getLastColumn());
+  var kopf = r.getRange(1, 1, 1, breite).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var sp = {};
+  STANDARD_SPALTEN[reiterName].forEach(function (titel) {
+    var schluessel = titel.toLowerCase();
+    var i = -1;
+    SPALTEN_M[schluessel].some(function (alias) { i = kopf.indexOf(alias); return i >= 0; });
+    if (i < 0) {
+      i = kopf.length;
+      kopf.push(schluessel);
+      r.getRange(1, i + 1).setValue(titel).setFontWeight("bold");
+    }
+    sp[schluessel] = i;
+  });
+  return { reiter: r, sp: sp, breite: kopf.length };
+}
+
+function personenLesen_(pr) {
+  var letzte = pr.reiter.getLastRow();
+  if (letzte < 2) return [];
+  return pr.reiter.getRange(2, 1, letzte - 1, pr.breite).getValues().map(function (z, i) {
+    var o = { zeile: i + 2 };
+    Object.keys(pr.sp).forEach(function (k) { o[k] = String(z[pr.sp[k]] == null ? "" : z[pr.sp[k]]).trim(); });
+    return o;
+  }).filter(function (p) { return p.name; });
+}
+
+function mannschaft_() {
+  var aus = function (reiterName) {
+    return personenLesen_(personenReiter_(reiterName)).map(function (p) { delete p.zeile; return p; });
+  };
+  return { spieler: aus("Spieler"), trainer: aus("Trainer") };
+}
+
+function gleich_(a, b) {
+  return String(a || "").replace(/\s+/g, " ").trim().toLowerCase() === String(b || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function personSpeichern_(a) {
+  var m = mitgliedPflicht_(a.token);
+  hochladenPflicht_(m);
+  var reiterName = a.reiter === "Trainer" ? "Trainer" : "Spieler";
+  var name = nameSaeubern_(a.name);
+  if (!name) throw fehler_("Bitte einen Namen eingeben.");
+  var nummer = String(a.nummer == null ? "" : a.nummer).replace(/\D/g, "");
+  if (nummer && (nummer.length > 2)) throw fehler_("Die Rückennummer darf höchstens zweistellig sein.");
+  var position = String(a.position || "");
+  if (reiterName === "Spieler" && POSITIONEN.indexOf(position) < 0) throw fehler_("Bitte eine Position wählen.");
+  var rolle = nameSaeubern_(a.rolle).slice(0, 40) || "Trainer";
+  var blob = a.daten ? bildBlob_(a.daten, "foto.jpg") : null;
+
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(30000);
+  try {
+    var pr = personenReiter_(reiterName);
+    var alle = personenLesen_(pr);
+    var original = String(a.original || "");
+    var person = original ? alle.filter(function (p) { return gleich_(p.name, original); })[0] : null;
+    if (original && !person) throw fehler_("„" + original + "“ wurde nicht gefunden – vielleicht hat es gerade jemand anderes geändert. Bitte Seite neu laden.");
+    if (alle.some(function (p) { return gleich_(p.name, name) && p !== person; })) {
+      throw fehler_("„" + name + "“ gibt es schon im Reiter „" + reiterName + "“.");
+    }
+    var zeile = person ? person.zeile : pr.reiter.getLastRow() + 1;
+    var setze = function (k, wert) { pr.reiter.getRange(zeile, pr.sp[k] + 1).setValue(wert); };
+    setze("name", name);
+    if (reiterName === "Spieler") {
+      setze("nummer", nummer ? Number(nummer) : "");
+      setze("position", position);
+    } else {
+      setze("rolle", rolle);
+    }
+    if (blob) {
+      var ordner = unterordnerM_(hauptordnerM_(), SPIELERFOTOS_ORDNER);
+      [name, original].forEach(function (n) {
+        if (!n) return;
+        var alte = ordner.getFilesByName(n.replace(/[\/\\:*?"<>|]/g, "-").slice(0, 60) + ".jpg");
+        while (alte.hasNext()) alte.next().setTrashed(true);
+      });
+      blob.setName(name.replace(/[\/\\:*?"<>|]/g, "-").slice(0, 60) + ".jpg");
+      var datei = ordner.createFile(blob);
+      teilenM_(datei);
+      setze("foto", "https://drive.google.com/file/d/" + datei.getId() + "/view");
+    } else if (a.foto_entfernen === true) {
+      setze("foto", "");
+    }
+  } finally {
+    sperre.releaseLock();
+  }
+  return mannschaft_();
+}
+
+function personLoeschen_(a) {
+  var m = mitgliedPflicht_(a.token);
+  hochladenPflicht_(m);
+  var reiterName = a.reiter === "Trainer" ? "Trainer" : "Spieler";
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(30000);
+  try {
+    var pr = personenReiter_(reiterName);
+    var person = personenLesen_(pr).filter(function (p) { return gleich_(p.name, a.name); })[0];
+    if (!person) throw fehler_("„" + a.name + "“ wurde nicht gefunden.");
+    pr.reiter.deleteRow(person.zeile);
+  } finally {
+    sperre.releaseLock();
+  }
+  return mannschaft_();
 }

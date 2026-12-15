@@ -19,6 +19,8 @@
     ort: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
     link: '<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>',
+    stift: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+    kamera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     konto: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.3 3.4-3.6 5.8-3.6s4.5 1.3 5.8 3.6"/>'
   };
   function icon(name) {
@@ -232,6 +234,9 @@
   var MONAT = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
   var MONAT_LANG = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
+  function isoDatum(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
   function datumLang(d) {
     return WOCHENTAG[d.getDay()] + ", " + d.getDate() + ". " + MONAT_LANG[d.getMonth()] + " " + d.getFullYear();
   }
@@ -482,7 +487,7 @@
         } else {
           button = '<span class="button" aria-disabled="true">Fotos folgen in Kürze</span>';
         }
-        return '<article class="karte galerie-karte"><div class="oben">' + spielKopf(s) + paarung(s, true) + "</div>" +
+        return '<article class="karte galerie-karte" data-datum="' + isoDatum(s.datum) + '" data-gegner="' + esc(s.gegner) + '"><div class="oben">' + spielKopf(s) + paarung(s, true) + "</div>" +
           '<div class="unten">' + button + "</div></article>";
       }).join("") + "</div>" +
         '<p class="bilanz-hinweis">Tipp: In Google Drive oben rechts auf <strong>⋮ → Alle herunterladen</strong> tippen, um alle Fotos eines Spiels auf einmal zu speichern.</p>';
@@ -506,46 +511,65 @@
     return String(name).split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
   }
 
-  function personKarte(p, unterzeile, nummer) {
+  function personKarte(p, unterzeile, nummer, reiter) {
     var bild = sichererBild(p.foto)
       ? '<img src="' + esc(bildAdresse(p.foto)) + '" referrerpolicy="no-referrer" alt="' + esc(p.name) + '" loading="lazy">'
       : "<span>" + esc(initialen(p.name)) + "</span>";
-    return '<div class="karte spieler"><div class="bild">' + bild +
+    var inhalt = '<div class="bild">' + bild +
       (nummer != null && nummer !== "" ? '<span class="nummer">' + esc(nummer) + "</span>" : "") +
-      '</div><div class="name"><strong>' + t(p.name) + "</strong><small>" + t(unterzeile) + "</small></div></div>";
+      '</div><div class="name"><strong>' + t(p.name) + "</strong><small>" + t(unterzeile) + "</small></div>";
+    if (!reiter) return '<div class="karte spieler">' + inhalt + "</div>";
+    return '<button type="button" class="karte spieler bearbeitbar" data-reiter="' + reiter + '" data-name="' + esc(p.name) + '" aria-label="' + esc(p.name) + ' bearbeiten">' +
+      inhalt + '<span class="stift" aria-hidden="true">' + icon("stift") + "</span></button>";
+  }
+  function neuKarte(reiter, position, text) {
+    return '<button type="button" class="karte spieler neu" data-reiter="' + reiter + '" data-position="' + esc(position || "") + '">' +
+      '<span class="plus" aria-hidden="true">+</span><span>' + esc(text) + "</span></button>";
   }
   function sichererBild(pfad) {
     pfad = String(pfad || "").trim();
     return pfad && !istPlatzhalter(pfad) && !/^(javascript|data):/i.test(pfad);
   }
 
+  var POSITIONEN = ["Tor", "Abwehr", "Mittelfeld", "Sturm"];
+
+  /** Zeichnet die Mannschaft. Mit bearbeiten=true sind die Karten antippbar und jede Position hat „+ Hinzufügen“. */
+  function zeigeMannschaft(ziel, daten, bearbeiten) {
+    var spieler = Array.isArray(daten.spieler) ? daten.spieler : [];
+    var trainer = Array.isArray(daten.trainer) ? daten.trainer : [];
+    var reihenfolge = POSITIONEN.slice();
+    var gruppen = {};
+    spieler.forEach(function (p) {
+      var pos = p.position || "Weitere";
+      (gruppen[pos] = gruppen[pos] || []).push(p);
+    });
+    Object.keys(gruppen).forEach(function (k) { if (reihenfolge.indexOf(k) < 0) reihenfolge.push(k); });
+
+    var html = "";
+    if (trainer.length || bearbeiten) {
+      html += '<section><h2>Trainerteam</h2><div class="spieler-raster">' +
+        trainer.map(function (p) { return personKarte(p, p.rolle || "Trainer", null, bearbeiten && "Trainer"); }).join("") +
+        (bearbeiten ? neuKarte("Trainer", "", "Trainer hinzufügen") : "") + "</div></section>";
+    }
+    reihenfolge.forEach(function (pos) {
+      var g = gruppen[pos];
+      if (!g && !(bearbeiten && POSITIONEN.indexOf(pos) >= 0)) return;
+      g = g || [];
+      g.sort(function (a, b) { return (+a.nummer || 999) - (+b.nummer || 999); });
+      html += "<section><h2>" + esc(pos) + '</h2><div class="spieler-raster">' +
+        g.map(function (p) { return personKarte(p, pos, p.nummer, bearbeiten && "Spieler"); }).join("") +
+        (bearbeiten && POSITIONEN.indexOf(pos) >= 0 ? neuKarte("Spieler", pos, "Spieler hinzufügen") : "") + "</div></section>";
+    });
+    ziel.innerHTML = html || '<div class="karte"><p class="leer">Noch keine Spieler eingetragen.</p></div>';
+  }
+
   function seiteMannschaft() {
     var ziel = document.getElementById("inhalt");
     ladeVerein().then(function (daten) {
-      var spieler = Array.isArray(daten.spieler) ? daten.spieler : [];
-      var trainer = Array.isArray(daten.trainer) ? daten.trainer : [];
-      var reihenfolge = ["Tor", "Abwehr", "Mittelfeld", "Sturm"];
-      var gruppen = {};
-      spieler.forEach(function (p) {
-        var pos = p.position || "Weitere";
-        (gruppen[pos] = gruppen[pos] || []).push(p);
-      });
-      Object.keys(gruppen).forEach(function (k) { if (reihenfolge.indexOf(k) < 0) reihenfolge.push(k); });
-
-      var html = "";
-      if (trainer.length) {
-        html += '<section><h2>Trainerteam</h2><div class="spieler-raster">' +
-          trainer.map(function (p) { return personKarte(p, p.rolle || "Trainer", null); }).join("") + "</div></section>";
-      }
-      reihenfolge.forEach(function (pos) {
-        var g = gruppen[pos];
-        if (!g) return;
-        g.sort(function (a, b) { return (+a.nummer || 999) - (+b.nummer || 999); });
-        html += "<section><h2>" + esc(pos) + '</h2><div class="spieler-raster">' +
-          g.map(function (p) { return personKarte(p, pos, p.nummer); }).join("") + "</div></section>";
-      });
-      ziel.innerHTML = html || '<div class="karte"><p class="leer">Noch keine Spieler eingetragen.</p></div>';
-    }).catch(function (e) { zeigeFehler(ziel, e); });
+      // Ist der Bearbeiten-Modus schon aktiv (schneller als die Tabelle), nicht überschreiben
+      if (ziel.getAttribute("data-bearbeiten")) return;
+      zeigeMannschaft(ziel, daten, false);
+    }).catch(function (e) { if (!ziel.getAttribute("data-bearbeiten")) zeigeFehler(ziel, e); });
   }
 
   function seiteKontakt() {
@@ -587,10 +611,71 @@
 
   /* ---------- Mitgliederbereich: Sitzung & anonyme Seitenaufrufe ---------- */
   var SITZUNG_KEY = "fortuna-sitzung";
+  // „Angemeldet bleiben“: localStorage (bleibt auf dem Handy), sonst sessionStorage (bis der Browser zu ist)
+  function speicher(art) { try { return window[art]; } catch (e) { return null; } }
   function sitzung() {
-    try { return JSON.parse(localStorage.getItem(SITZUNG_KEY) || "null"); } catch (e) { return null; }
+    var arten = ["localStorage", "sessionStorage"];
+    for (var i = 0; i < arten.length; i++) {
+      try {
+        var s = JSON.parse(speicher(arten[i]).getItem(SITZUNG_KEY) || "null");
+        if (s && s.token) return s;
+      } catch (e) { /* weiter */ }
+    }
+    return null;
   }
   function angemeldet() { var s = sitzung(); return !!(s && s.token); }
+  function speichereSitzung(s, bleiben) {
+    if (bleiben == null) { var alt = speicher("localStorage"); bleiben = !!(alt && alt.getItem(SITZUNG_KEY)); }
+    loescheSitzung();
+    try { speicher(bleiben ? "localStorage" : "sessionStorage").setItem(SITZUNG_KEY, JSON.stringify(s)); } catch (e) { /* privater Modus */ }
+  }
+  function loescheSitzung() {
+    ["localStorage", "sessionStorage"].forEach(function (a) { try { speicher(a).removeItem(SITZUNG_KEY); } catch (e) { /* egal */ } });
+  }
+
+  /* ---------- Verbindung zur Web-App (Mitgliederbereich, Bearbeiten) ---------- */
+  function dienstAdresse() {
+    return ladeVereinRoh().then(function (v) {
+      var d = String(v.mitglieder_dienst || "").trim();
+      return /^https:\/\/script\.google\.com\//.test(d) ? d : "";
+    });
+  }
+  function api(aktion, daten) {
+    return dienstAdresse().then(function (dienst) {
+      if (!dienst) throw new Error("Der Mitgliederbereich ist noch nicht eingerichtet.");
+      var s = sitzung() || {};
+      return fetch(dienst, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ aktion: aktion, token: s.token || "", email: s.email || "" }, daten || {}))
+      }).then(function (a) {
+        if (!a.ok) throw new Error("Server nicht erreichbar (" + a.status + ").");
+        return a.json();
+      }, function () {
+        throw new Error("Keine Verbindung. Bitte Internetverbindung prüfen.");
+      });
+    }).then(function (j) {
+      if (!j.ok) {
+        if (j.code === "abgemeldet") loescheSitzung();
+        var e = new Error(j.fehler || "Unbekannter Fehler.");
+        e.code = j.code;
+        throw e;
+      }
+      // Der Server verlängert die Anmeldung bei jedem Besuch – neuen Schlüssel merken
+      var s = sitzung();
+      if (aktion !== "code_pruefen" && j.token && s && s.token) { s.token = j.token; speichereSitzung(s); }
+      return j;
+    });
+  }
+
+  // Angemeldete Helfer: Bearbeiten direkt auf „Team“ und „Galerie“
+  function bearbeitenLaden() {
+    if (!angemeldet() || (seite !== "mannschaft" && seite !== "galerie")) return;
+    var sc = document.createElement("script");
+    sc.src = "js/bearbeiten.js?v=1";
+    sc.defer = true;
+    document.body.appendChild(sc);
+  }
 
   // Zählt den Seitenaufruf – ohne Cookies, ohne IP-Adresse. Angemeldete Mitglieder schicken ihre Sitzung mit.
   function besuchZaehlen() {
@@ -609,11 +694,14 @@
   window.Fortuna = {
     esc: esc, icon: icon, t: t, ladeSpiele: ladeSpiele, ladeVerein: ladeVerein, ladeVereinRoh: ladeVereinRoh,
     bereiteSpieleVor: bereiteSpieleVor, istPlatzhalter: istPlatzhalter, datumLang: datumLang,
-    sitzung: sitzung, SITZUNG_KEY: SITZUNG_KEY, zeigeFehler: zeigeFehler
+    sitzung: sitzung, angemeldet: angemeldet, speichereSitzung: speichereSitzung, loescheSitzung: loescheSitzung,
+    api: api, dienstAdresse: dienstAdresse, zeigeFehler: zeigeFehler, zeigeMannschaft: zeigeMannschaft,
+    POSITIONEN: POSITIONEN, isoDatum: isoDatum, seite: seite
   };
 
   baueRahmen();
   besuchZaehlen();
   var ROUTEN = { start: seiteStart, spielplan: seiteSpielplan, galerie: seiteGalerie, mannschaft: seiteMannschaft, kontakt: seiteKontakt };
   if (ROUTEN[seite]) ROUTEN[seite]();
+  bearbeitenLaden();
 })();
