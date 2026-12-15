@@ -423,3 +423,70 @@ button.button { font: inherit; cursor: pointer; }
 .rolle-wahl select { font: inherit; font-size: .9rem; min-height: 40px; padding: 6px 8px; border: 1.5px solid var(--rand); border-radius: 8px; background: var(--weiss); max-width: 100%; }
 .mini-knopf { font: inherit; font-size: .8rem; font-weight: 700; color: var(--gruen-dunkel); background: var(--gruen-hell); border: 0; border-radius: 99px; padding: 6px 12px; min-height: 32px; cursor: pointer; }
 .mini-knopf:disabled { cursor: default; opacity: .8; }
+
+/* ---------- Bearbeiten direkt auf der Seite (nur für Helfer) ---------- */
+.bearbeiten-leiste {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 14px;
+  background: var(--warn-bg); border: 1px solid var(--warn-rand); border-left: 5px solid var(--gelb);
+  border-radius: 12px; padding: 10px 14px; font-size: .92rem;
+}
+.bearbeiten-leiste svg { width: 20px; height: 20px; flex: none; color: var(--gruen-dunkel); }
+button.spieler {
+  display: block; width: 100%; border: 0; font: inherit; color: inherit; cursor: pointer;
+  position: relative; transition: transform .12s, box-shadow .12s;
+}
+button.spieler.bearbeitbar:hover, button.spieler:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 3px var(--gelb), var(--schatten); }
+button.spieler .stift {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--gelb); color: var(--gruen-tief); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.25);
+}
+button.spieler .stift svg { width: 17px; height: 17px; }
+button.spieler.neu {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 180px; background: transparent; box-shadow: none;
+  border: 2px dashed var(--gruen); color: var(--gruen-dunkel); font-weight: 700; padding: 16px;
+}
+button.spieler.neu:hover, button.spieler.neu:focus-visible { background: var(--gruen-hell); }
+button.spieler.neu .plus {
+  width: 52px; height: 52px; border-radius: 50%; background: var(--gruen); color: var(--weiss);
+  font-size: 2rem; line-height: 52px; font-weight: 400;
+}
+button.spieler.frisch { animation: frisch 1.6s ease-out; }
+@keyframes frisch { 0%, 40% { box-shadow: 0 0 0 4px var(--gelb), var(--schatten); } 100% { box-shadow: var(--schatten); } }
+
+.bearbeiten-dialog {
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  border: 0; border-radius: var(--radius); padding: 20px; box-shadow: 0 12px 40px rgba(0,0,0,.3); color: var(--text);
+}
+.bearbeiten-dialog::backdrop { background: rgba(5, 30, 15, .55); }
+.bearbeiten-dialog h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.bearbeiten-dialog .link-knopf { justify-self: center; margin-top: 6px; }
+.foto-wahl { display: flex; align-items: center; gap: 14px; margin: 6px 0 4px; }
+.foto-wahl > div:last-child { flex: 1; display: grid; gap: 4px; }
+.vorschau {
+  flex: none; width: 92px; height: 92px; border-radius: 50%; overflow: hidden;
+  background: var(--gruen-hell); display: grid; place-items: center; color: var(--gruen);
+}
+.vorschau img { width: 100%; height: 100%; object-fit: cover; }
+.vorschau svg { width: 34px; height: 34px; }
+.datei-knopf { position: relative; margin: 0 !important; font-size: .95rem; }
+.datei-knopf input, .hochladen-knopf input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.zwei-felder { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.zwei-felder > div { display: grid; gap: 8px; }
+.formular input[inputmode=numeric] { font-variant-numeric: tabular-nums; }
+
+.hochladen-knopf { position: relative; margin-top: 10px; background: var(--gelb); color: var(--gruen-tief); }
+.hochladen-knopf:hover, .hochladen-knopf:focus-within { background: #e2c200; }
+.hochladen-knopf.aus { opacity: .55; pointer-events: none; }
+.hochladen-status .fortschritt { margin-top: 10px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-hoehe) + 16px); z-index: 50;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  width: max-content; max-width: calc(100vw - 32px);
+  background: var(--gruen-tief); color: var(--weiss); border-left: 5px solid var(--gelb);
+  padding: 12px 16px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: .92rem;
+  transition: opacity .2s, transform .2s;
+}
+.toast.sichtbar { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 900px) { .toast { bottom: 24px; } }

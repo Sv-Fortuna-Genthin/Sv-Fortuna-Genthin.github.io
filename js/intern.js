@@ -9,40 +9,21 @@
   var dienst = "";
   var profil = null;
 
-  /* ---------- Sitzung ---------- */
+  /* ---------- Sitzung & Verbindung (aus js/main.js) ---------- */
   function sitzung() { return F.sitzung() || {}; }
-  function speichereSitzung(s) {
-    try { localStorage.setItem(F.SITZUNG_KEY, JSON.stringify(s)); } catch (e) { /* privater Modus */ }
-  }
   function abmelden() {
-    try { localStorage.removeItem(F.SITZUNG_KEY); } catch (e) { /* egal */ }
+    F.loescheSitzung();
     profil = null;
     zeigeAnmeldung();
   }
-
-  /* ---------- Verbindung zur Web-App ---------- */
   function api(aktion, daten) {
-    var s = sitzung();
-    var body = Object.assign({ aktion: aktion, token: s.token || "", email: s.email || "" }, daten || {});
-    return fetch(dienst, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(body)
-    }).then(function (a) {
-      if (!a.ok) throw new Error("Server nicht erreichbar (" + a.status + ").");
-      return a.json();
-    }, function () {
-      throw new Error("Keine Verbindung. Bitte Internetverbindung prüfen.");
-    }).then(function (j) {
-      if (!j.ok) {
-        if (j.code === "abgemeldet") { abmelden(); }
-        var e = new Error(j.fehler || "Unbekannter Fehler.");
-        e.code = j.code;
-        throw e;
-      }
-      return j;
+    return F.api(aktion, daten).catch(function (e) {
+      if (e.code === "abgemeldet") { profil = null; zeigeAnmeldung(); aktualisiereKopf(); }
+      throw e;
     });
   }
+  var MERK_KEY = "fortuna-merken";
+  function gemerkt() { try { return JSON.parse(localStorage.getItem(MERK_KEY) || "{}"); } catch (e) { return {}; } }
 
   function meldung(el, text, art) {
     el.innerHTML = text ? '<p class="meldung ' + (art || "") + '" role="' + (art === "fehler" ? "alert" : "status") + '">' + text + "</p>" : "";
@@ -70,6 +51,7 @@
   }).catch(function (e) { F.zeigeFehler(ziel, e); });
 
   function ladeProfil() {
+    // Lädt das Profil – der Server verlängert dabei die Anmeldung automatisch
     ziel.innerHTML = '<p class="laden">Lädt …</p>';
     api("profil").then(function (j) {
       profil = j.profil;
@@ -81,13 +63,17 @@
 
   /* ---------- Anmeldung per E-Mail-Code ---------- */
   function zeigeAnmeldung() {
+    var merk = gemerkt();
     ziel.innerHTML =
       '<div class="raster raster-2"><section class="karte">' +
       "<h2>Anmelden</h2>" +
-      "<p>Gib deine E-Mail-Adresse ein. Wir schicken dir einen 6-stelligen Code – ein Passwort brauchst du nicht.</p>" +
+      "<p>Nur einmal nötig: Name und E-Mail eingeben, Code aus der E-Mail eintippen – fertig. Ein Passwort brauchst du nicht.</p>" +
       '<form id="f-email" class="formular" novalidate>' +
+      '<label for="name">Dein Name</label>' +
+      '<input id="name" type="text" maxlength="60" autocomplete="name" placeholder="Vorname Nachname" value="' + esc(merk.name || "") + '">' +
       '<label for="email">E-Mail-Adresse</label>' +
-      '<input id="email" type="email" inputmode="email" autocomplete="email" required placeholder="name@beispiel.de">' +
+      '<input id="email" type="email" inputmode="email" autocomplete="email" required placeholder="name@beispiel.de" value="' + esc(merk.email || "") + '">' +
+      '<label class="schalter"><input id="bleiben" type="checkbox" checked> <span><strong>Auf diesem Gerät angemeldet bleiben</strong><br><small>Dann musst du nichts mehr eingeben. Auf fremden Handys besser ausschalten.</small></span></label>' +
       '<button class="button" type="submit">' + icon("kontakt") + "Code senden</button></form>" +
       '<form id="f-code" class="formular" hidden novalidate>' +
       '<label for="code">Code aus der E-Mail</label>' +
@@ -96,16 +82,18 @@
       '<button class="link-knopf" type="button" id="andere">Andere E-Mail-Adresse</button></form>' +
       '<div id="m-login"></div></section>' +
       '<section class="karte"><h2>Wofür?</h2><ul class="haken">' +
-      "<li>Fotografen laden Spielfotos und Spielerfotos direkt hier hoch.</li>" +
+      "<li>Helfer bearbeiten das Team und laden Spielfotos direkt auf den Seiten „Team“ und „Galerie“ hoch.</li>" +
       "<li>Du entscheidest selbst, ob der Ersteller deine E-Mail-Adresse sehen darf.</li>" +
       "<li>Keine Werbung, keine Weitergabe. Konto jederzeit löschbar.</li></ul></section></div>";
 
     var fEmail = document.getElementById("f-email"), fCode = document.getElementById("f-code");
     var m = document.getElementById("m-login");
-    var email = "";
+    var email = "", name = "", bleiben = true;
     fEmail.addEventListener("submit", function (ev) {
       ev.preventDefault();
       email = document.getElementById("email").value.trim();
+      name = document.getElementById("name").value.trim();
+      bleiben = document.getElementById("bleiben").checked;
       var k = fEmail.querySelector("button");
       beschaeftigt(k, true, "Wird gesendet …");
       meldung(m, "");
@@ -120,8 +108,12 @@
       ev.preventDefault();
       var k = fCode.querySelector("button[type=submit]");
       beschaeftigt(k, true, "Prüfe …");
-      api("code_pruefen", { email: email, code: document.getElementById("code").value }).then(function (j) {
-        speichereSitzung({ token: j.token, email: email.toLowerCase() });
+      api("code_pruefen", { email: email, name: name, code: document.getElementById("code").value }).then(function (j) {
+        F.speichereSitzung({ token: j.token, email: email.toLowerCase() }, bleiben);
+        try {
+          if (bleiben) localStorage.setItem(MERK_KEY, JSON.stringify({ name: name, email: email }));
+          else localStorage.removeItem(MERK_KEY);
+        } catch (e) { /* egal */ }
         profil = j.profil;
         aktualisiereKopf();
         if (!profil.gefragt || profil.angefragt) zeigeZustimmung(); else zeigeBereich();
@@ -149,7 +141,7 @@
       '<p class="etikett">' + (profil.angefragt ? "Anfrage vom Ersteller" : "Eine Frage noch") + "</p>" +
       '<h2 id="z-titel">Darf der Ersteller deine E-Mail-Adresse sehen?</h2>' +
       "<p>Der Ersteller der Webseite verwaltet den Mitgliederbereich. Wenn du zustimmst, sieht er deine Adresse " +
-      "<strong>" + esc(s.email || "") + "</strong> in der Mitgliederliste und kann dich zum Beispiel als Fotograf freischalten. " +
+      "<strong>" + esc(s.email || "") + "</strong> in der Mitgliederliste und kann dich zum Beispiel als Helfer freischalten. " +
       "Ohne Zustimmung sieht er nur deinen Namen (falls du einen angibst).</p>" +
       '<form id="f-zust" class="formular" novalidate>' +
       '<label for="z-name">Dein Name <small>(optional, für den Ersteller sichtbar)</small></label>' +
@@ -174,7 +166,7 @@
   }
 
   /* ---------- Mein Bereich ---------- */
-  var ROLLEN_TEXT = { ersteller: "Ersteller", fotograf: "Fotograf", mitglied: "Mitglied" };
+  var ROLLEN_TEXT = { ersteller: "Ersteller", fotograf: "Helfer", mitglied: "Mitglied" };
 
   function zeigeBereich() {
     var s = sitzung();
@@ -185,13 +177,16 @@
       '<label class="schalter"><input id="p-frei" type="checkbox"' + (profil.freigabe ? " checked" : "") + "> " +
       "<span>Der Ersteller darf meine E-Mail-Adresse <strong>" + esc(s.email || "") + "</strong> sehen</span></label>" +
       '<button class="button zweit" type="submit">Speichern</button></form><div id="m-profil"></div>' +
-      (profil.darfHochladen ? "" : '<p class="klein">Du möchtest Fotos hochladen? Bitte den Ersteller, dich als Fotograf freizuschalten.</p>') +
+      (profil.darfHochladen ? "" : '<p class="klein">Du möchtest Fotos hochladen oder das Team pflegen? Bitte den Ersteller, dich als Helfer freizuschalten.</p>') +
       '<div class="knopfzeile"><button class="link-knopf" type="button" id="abmelden">Abmelden</button>' +
       (profil.istErsteller ? "" : '<button class="link-knopf gefahr" type="button" id="loeschen">Konto löschen</button>') + "</div></section>";
 
     if (profil.darfHochladen) {
-      html += '<section class="karte" id="k-spielfotos"><h2>' + icon("galerie") + " Spielfotos hochladen</h2><p class=\"laden\">Lädt Spiele …</p></section>";
-      html += '<section class="karte" id="k-spielerfoto"><h2>' + icon("mannschaft") + " Spielerfoto ändern</h2><p class=\"laden\">Lädt Mannschaft …</p></section>";
+      html += '<section class="karte"><h2>' + icon("stift") + " Bearbeiten – direkt auf der Seite</h2>" +
+        "<p>Solange du angemeldet bist, bearbeitest du alles dort, wo es steht:</p>" +
+        '<ul class="haken"><li><strong>Team:</strong> Spieler oder Trainer antippen, um Name, Nummer, Position und Foto zu ändern. Mit <strong>+</strong> unter jeder Position legst du neue an.</li>' +
+        "<li><strong>Galerie:</strong> Bei jedem Spiel auf <strong>Fotos hinzufügen</strong> tippen.</li></ul>" +
+        '<div class="buttons"><a class="button" href="mannschaft.html">' + icon("mannschaft") + 'Team bearbeiten</a><a class="button zweit" href="galerie.html">' + icon("galerie") + "Fotos hinzufügen</a></div></section>";
     }
     if (profil.istErsteller) {
       html += '<section class="karte" id="k-besuche"><h2>Seitenaufrufe</h2><p class="laden">Lädt …</p></section>';
@@ -217,152 +212,7 @@
         .catch(function (e) { meldung(document.getElementById("m-profil"), esc(e.message), "fehler"); });
     });
 
-    if (profil.darfHochladen) { baueSpielfotos(); baueSpielerfoto(); }
     if (profil.istErsteller) baueVerwaltung();
-  }
-
-  /* ---------- Bilder verkleinern (spart Zeit und Speicher) ---------- */
-  function bildLaden(datei) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(datei, { imageOrientation: "from-image" }).catch(function () { return bildPerElement(datei); });
-    }
-    return bildPerElement(datei);
-  }
-  function bildPerElement(datei) {
-    return new Promise(function (ok, nein) {
-      var url = URL.createObjectURL(datei);
-      var img = new Image();
-      img.onload = function () { ok(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); nein(new Error("„" + datei.name + "“ ist kein lesbares Bild.")); };
-      img.src = url;
-    });
-  }
-  function alsJpeg(datei, maxKante, qualitaet) {
-    return bildLaden(datei).then(function (bild) {
-      var b = bild.width, h = bild.height;
-      var faktor = Math.min(1, maxKante / Math.max(b, h));
-      var c = document.createElement("canvas");
-      c.width = Math.round(b * faktor); c.height = Math.round(h * faktor);
-      var ctx = c.getContext("2d");
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(bild, 0, 0, c.width, c.height);
-      if (bild.close) bild.close();
-      return c.toDataURL("image/jpeg", qualitaet).split(",")[1];
-    });
-  }
-
-  /* ---------- Spielfotos ---------- */
-  function baueSpielfotos() {
-    var karte = document.getElementById("k-spielfotos");
-    F.ladeSpiele().then(function (daten) {
-      var v = F.bereiteSpieleVor(daten);
-      var morgen = new Date(); morgen.setHours(24, 0, 0, 0);
-      var liste = v.spiele.filter(function (s) { return !s.status && s.datum < morgen; }).reverse();
-      if (!liste.length) { karte.innerHTML = "<h2>Spielfotos hochladen</h2><p class=\"leer\">Noch keine Spiele.</p>"; return; }
-      var optionen = liste.map(function (s, i) {
-        return '<option value="' + i + '">' + esc(F.datumLang(s.datum)) + " – " + esc(s.gegner) + (s.tore ? " (" + (s.heim ? s.tore.wir + ":" + s.tore.die : s.tore.die + ":" + s.tore.wir) + ")" : "") + "</option>";
-      }).join("");
-      karte.innerHTML = "<h2>" + icon("galerie") + " Spielfotos hochladen</h2>" +
-        "<p>Fotos landen im Google-Drive-Ordner des Spiels und erscheinen sofort in der Galerie.</p>" +
-        '<form id="f-spielfotos" class="formular" novalidate>' +
-        '<label for="sf-spiel">Spiel</label><select id="sf-spiel">' + optionen + "</select>" +
-        '<label for="sf-dateien">Fotos auswählen</label>' +
-        '<input id="sf-dateien" type="file" accept="image/*" multiple>' +
-        '<p class="klein" id="sf-info">Mehrere Fotos auf einmal möglich. Sie werden automatisch verkleinert (max. 2048 Pixel).</p>' +
-        '<button class="button" type="submit">' + icon("download") + "Hochladen</button></form>" +
-        '<div class="fortschritt" id="sf-fortschritt" hidden><div class="balken"><span></span></div><p></p></div><div id="m-spielfotos"></div>';
-
-      var input = document.getElementById("sf-dateien");
-      input.addEventListener("change", function () {
-        document.getElementById("sf-info").textContent = input.files.length + " Foto" + (input.files.length === 1 ? "" : "s") + " ausgewählt.";
-      });
-      document.getElementById("f-spielfotos").addEventListener("submit", function (ev) {
-        ev.preventDefault();
-        var dateien = Array.prototype.slice.call(input.files || []);
-        var m = document.getElementById("m-spielfotos");
-        if (!dateien.length) { meldung(m, "Bitte zuerst Fotos auswählen.", "fehler"); return; }
-        var spiel = liste[Number(document.getElementById("sf-spiel").value)];
-        var k = ev.target.querySelector("button");
-        var fort = document.getElementById("sf-fortschritt");
-        var balken = fort.querySelector("span"), text = fort.querySelector("p");
-        fort.hidden = false; meldung(m, "");
-        beschaeftigt(k, true, "Lädt hoch …");
-        var fertig = 0, fehler = [], ordner = "";
-        var datumIso = spiel.datum.getFullYear() + "-" + String(spiel.datum.getMonth() + 1).padStart(2, "0") + "-" + String(spiel.datum.getDate()).padStart(2, "0");
-        var kette = Promise.resolve();
-        dateien.forEach(function (d, i) {
-          kette = kette.then(function () {
-            text.textContent = "Foto " + (i + 1) + " von " + dateien.length + " …";
-            return alsJpeg(d, 2048, 0.85).then(function (b64) {
-              return api("spielfoto_hochladen", {
-                datum: datumIso, gegner: spiel.gegner, daten: b64,
-                dateiname: datumIso + " " + String(i + 1).padStart(3, "0") + " " + d.name.replace(/\.[^.]+$/, "")
-              });
-            }).then(function (j) { fertig++; ordner = j.ordner || ordner; })
-              .catch(function (e) {
-                fehler.push(d.name + ": " + e.message);
-                if (e.code === "abgemeldet" || e.code === "verboten") throw e;
-              })
-              .then(function () { balken.style.width = Math.round((i + 1) / dateien.length * 100) + "%"; });
-          });
-        });
-        kette.catch(function () { /* Abbruch, Meldung folgt */ }).then(function () {
-          beschaeftigt(k, false);
-          text.textContent = fertig + " von " + dateien.length + " Fotos hochgeladen.";
-          var html = fertig ? "Fertig! " + fertig + " Foto" + (fertig === 1 ? "" : "s") + " hochgeladen. " +
-            '<a href="galerie.html">Zur Galerie</a>' + (ordner ? ' · <a href="' + esc(ordner) + '" target="_blank" rel="noopener">Drive-Ordner</a>' : "") : "";
-          if (fehler.length) html += (html ? "<br>" : "") + "Nicht geklappt: " + fehler.map(esc).join("<br>");
-          meldung(m, html, fehler.length ? "fehler" : "ok");
-          if (fertig) input.value = "";
-        });
-      });
-    }).catch(function (e) { karte.innerHTML = '<div class="fehler">' + esc(e.message) + "</div>"; });
-  }
-
-  /* ---------- Spielerfoto ---------- */
-  function baueSpielerfoto() {
-    var karte = document.getElementById("k-spielerfoto");
-    F.ladeVerein().then(function (v) {
-      var personen = [];
-      (v.spieler || []).forEach(function (p) { if (p.name && !F.istPlatzhalter(p.name)) personen.push({ reiter: "Spieler", name: p.name, zusatz: p.nummer ? "#" + p.nummer : p.position || "" }); });
-      (v.trainer || []).forEach(function (p) { if (p.name && !F.istPlatzhalter(p.name)) personen.push({ reiter: "Trainer", name: p.name, zusatz: p.rolle || "Trainer" }); });
-      if (!personen.length) {
-        karte.innerHTML = "<h2>" + icon("mannschaft") + " Spielerfoto ändern</h2><p class=\"leer\">Noch keine Spieler in der Google-Tabelle.</p>";
-        return;
-      }
-      karte.innerHTML = "<h2>" + icon("mannschaft") + " Spielerfoto ändern</h2>" +
-        "<p>Das Foto ersetzt das bisherige Bild auf der Seite „Team“.</p>" +
-        '<form id="f-spieler" class="formular" novalidate>' +
-        '<label for="sp-person">Spieler oder Trainer</label><select id="sp-person">' +
-        personen.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + (p.zusatz ? " (" + esc(p.zusatz) + ")" : "") + "</option>"; }).join("") +
-        "</select>" +
-        '<label for="sp-datei">Foto</label><input id="sp-datei" type="file" accept="image/*">' +
-        '<div class="vorschau" id="sp-vorschau" hidden><img alt="Vorschau"></div>' +
-        '<button class="button" type="submit">Foto speichern</button></form><div id="m-spieler"></div>';
-      var input = document.getElementById("sp-datei");
-      var vorschau = document.getElementById("sp-vorschau");
-      input.addEventListener("change", function () {
-        if (!input.files[0]) { vorschau.hidden = true; return; }
-        vorschau.querySelector("img").src = URL.createObjectURL(input.files[0]);
-        vorschau.hidden = false;
-      });
-      document.getElementById("f-spieler").addEventListener("submit", function (ev) {
-        ev.preventDefault();
-        var m = document.getElementById("m-spieler");
-        var datei = input.files[0];
-        if (!datei) { meldung(m, "Bitte zuerst ein Foto auswählen.", "fehler"); return; }
-        var p = personen[Number(document.getElementById("sp-person").value)];
-        var k = ev.target.querySelector("button");
-        beschaeftigt(k, true, "Speichere …");
-        alsJpeg(datei, 1000, 0.85).then(function (b64) {
-          return api("spielerfoto_hochladen", { reiter: p.reiter, name: p.name, daten: b64 });
-        }).then(function () {
-          meldung(m, "Gespeichert! Das Foto von " + esc(p.name) + " erscheint in wenigen Minuten auf der Seite „Team“.", "ok");
-          input.value = ""; vorschau.hidden = true;
-        }).catch(function (e) { meldung(m, esc(e.message), "fehler"); })
-          .then(function () { beschaeftigt(k, false); });
-      });
-    }).catch(function (e) { karte.innerHTML = '<div class="fehler">' + esc(e.message) + "</div>"; });
   }
 
   /* ---------- Ersteller: Seitenaufrufe & Mitglieder ---------- */
@@ -426,7 +276,7 @@
     liste.sort(function (a, b) { return (b.zuletzt || "").localeCompare(a.zuletzt || ""); });
     var zaehler = { gesamt: liste.length, frei: liste.filter(function (m) { return m.freigabe === "ja"; }).length, foto: liste.filter(function (m) { return m.rolle === "fotograf"; }).length };
     karte.innerHTML = "<h2>Mitglieder &amp; Rechte</h2>" +
-      '<p class="klein">' + zaehler.gesamt + " angemeldet · " + zaehler.frei + " mit E-Mail-Freigabe · " + zaehler.foto + " Fotograf" + (zaehler.foto === 1 ? "" : "en") + "</p>" +
+      '<p class="klein">' + zaehler.gesamt + " angemeldet · " + zaehler.frei + " mit E-Mail-Freigabe · " + zaehler.foto + " Helfer</p>" +
       (liste.length ? '<ul class="mitglieder">' + liste.map(mitgliedZeile).join("") + "</ul>" : '<p class="leer">Noch niemand angemeldet.</p>') +
       '<div id="m-mitglieder"></div>';
 
@@ -435,7 +285,7 @@
         var m = document.getElementById("m-mitglieder");
         sel.disabled = true;
         api("rolle_setzen", { id: sel.getAttribute("data-id"), rolle: sel.value })
-          .then(function () { meldung(m, sel.value === "fotograf" ? "Darf jetzt Fotos hochladen." : "Recht zum Hochladen entzogen.", "ok"); })
+          .then(function () { meldung(m, sel.value === "fotograf" ? "Ist jetzt Helfer: darf das Team bearbeiten und Fotos hochladen." : "Bearbeiten-Recht entzogen.", "ok"); })
           .catch(function (e) { meldung(m, esc(e.message), "fehler"); sel.value = sel.getAttribute("data-alt"); })
           .then(function () { sel.disabled = false; sel.setAttribute("data-alt", sel.value); });
       });
@@ -461,7 +311,7 @@
       : '<label class="rolle-wahl"><span class="sr-only">Rolle von ' + (m.name ? esc(m.name) : "Mitglied") + "</span>" +
         '<select data-id="' + esc(m.id) + '" data-alt="' + esc(m.rolle) + '">' +
         '<option value="mitglied"' + (m.rolle === "mitglied" ? " selected" : "") + ">Mitglied</option>" +
-        '<option value="fotograf"' + (m.rolle === "fotograf" ? " selected" : "") + ">Fotograf (darf hochladen)</option></select></label>";
+        '<option value="fotograf"' + (m.rolle === "fotograf" ? " selected" : "") + ">Helfer (darf Team &amp; Fotos bearbeiten)</option></select></label>";
     return '<li class="mitglied"><div class="mitglied-kopf"><strong>' + name + "</strong>" + rolle + "</div>" +
       '<div class="mitglied-mail">' + mail + "</div>" +
       '<div class="mitglied-meta">Zuletzt da: ' + datumKurz(m.zuletzt) + " · " + m.aufrufe + " Aufrufe · seit " + datumKurz(m.registriert).split(",")[0] + "</div></li>";
