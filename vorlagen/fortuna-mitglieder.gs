@@ -660,13 +660,20 @@ function personenLesen_(pr) {
 
 function mannschaft_() {
   var aus = function (reiterName) {
-    return personenLesen_(personenReiter_(reiterName)).map(function (p) { delete p.zeile; return p; });
+    return personenLesen_(personenReiter_(reiterName));
   };
   return { spieler: aus("Spieler"), trainer: aus("Trainer") };
 }
 
 function gleich_(a, b) {
   return String(a || "").replace(/\s+/g, " ").trim().toLowerCase() === String(b || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** Sucht über die Zeile (eindeutig, auch bei gleichen Namen wie „Vorname Nachname“); der Name muss dazu passen. */
+function personFinden_(alle, zeile, name) {
+  var nr = Number(zeile);
+  if (nr) return alle.filter(function (p) { return p.zeile === nr && gleich_(p.name, name); })[0] || null;
+  return alle.filter(function (p) { return gleich_(p.name, name); })[0] || null;
 }
 
 function personSpeichern_(a) {
@@ -688,9 +695,10 @@ function personSpeichern_(a) {
     var pr = personenReiter_(reiterName);
     var alle = personenLesen_(pr);
     var original = String(a.original || "");
-    var person = original ? alle.filter(function (p) { return gleich_(p.name, original); })[0] : null;
+    var person = original ? personFinden_(alle, a.zeile, original) : null;
     if (original && !person) throw fehler_("„" + original + "“ wurde nicht gefunden – vielleicht hat es gerade jemand anderes geändert. Bitte Seite neu laden.");
-    if (alle.some(function (p) { return gleich_(p.name, name) && p !== person; })) {
+    var unveraendert = person && gleich_(name, original);
+    if (!unveraendert && alle.some(function (p) { return gleich_(p.name, name) && p !== person; })) {
       throw fehler_("„" + name + "“ gibt es schon im Reiter „" + reiterName + "“.");
     }
     var zeile = person ? person.zeile : pr.reiter.getLastRow() + 1;
@@ -730,7 +738,7 @@ function personLoeschen_(a) {
   sperre.waitLock(30000);
   try {
     var pr = personenReiter_(reiterName);
-    var person = personenLesen_(pr).filter(function (p) { return gleich_(p.name, a.name); })[0];
+    var person = personFinden_(personenLesen_(pr), a.zeile, a.name);
     if (!person) throw fehler_("„" + a.name + "“ wurde nicht gefunden.");
     pr.reiter.deleteRow(person.zeile);
   } finally {
