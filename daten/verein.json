@@ -1,7 +1,7 @@
 {
   "fussballde_team_id": "02IJJ01AA0000000VS5489B1VSO9MMK0",
   "google_tabelle": "https://docs.google.com/spreadsheets/d/1xGZNilJi7OiQvPXLQw08KWU7BjYUEr0qP9SOl8Tt9FM/edit",
-  "mitglieder_dienst": "",
+  "mitglieder_dienst": "https://script.google.com/macros/s/AKfycbw93Okt357_k9V_bMqKFFlsePjj30TuOZKRBA3_RfMENNt78ZdCwo9FFJRKXqnoCjL3/exec",
   "kontakt": {
     "ansprechpartner": "Peer Hildebrandt",
     "funktion": "Trainer",
