@@ -519,7 +519,7 @@
       (nummer != null && nummer !== "" ? '<span class="nummer">' + esc(nummer) + "</span>" : "") +
       '</div><div class="name"><strong>' + t(p.name) + "</strong><small>" + t(unterzeile) + "</small></div>";
     if (!reiter) return '<div class="karte spieler">' + inhalt + "</div>";
-    return '<button type="button" class="karte spieler bearbeitbar" data-reiter="' + reiter + '" data-name="' + esc(p.name) + '" aria-label="' + esc(p.name) + ' bearbeiten">' +
+    return '<button type="button" class="karte spieler bearbeitbar" data-reiter="' + reiter + '" data-name="' + esc(p.name) + '" data-zeile="' + esc(p.zeile || "") + '" aria-label="' + esc(p.name) + ' bearbeiten">' +
       inhalt + '<span class="stift" aria-hidden="true">' + icon("stift") + "</span></button>";
   }
   function neuKarte(reiter, position, text) {
@@ -672,7 +672,7 @@
   function bearbeitenLaden() {
     if (!angemeldet() || (seite !== "mannschaft" && seite !== "galerie")) return;
     var sc = document.createElement("script");
-    sc.src = "js/bearbeiten.js?v=1";
+    sc.src = "js/bearbeiten.js?v=2";
     sc.defer = true;
     document.body.appendChild(sc);
   }

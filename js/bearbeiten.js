@@ -79,9 +79,9 @@
       if (k.classList.contains("neu")) {
         dialog(reiter, null, k.getAttribute("data-position"));
       } else {
-        var name = k.getAttribute("data-name");
+        var name = k.getAttribute("data-name"), zeile = Number(k.getAttribute("data-zeile"));
         var liste = reiter === "Trainer" ? mannschaft.trainer : mannschaft.spieler;
-        dialog(reiter, liste.filter(function (p) { return p.name === name; })[0], "");
+        dialog(reiter, liste.filter(function (p) { return p.name === name && (!zeile || p.zeile === zeile); })[0], "", k);
       }
     });
   }
@@ -90,11 +90,11 @@
     F.zeigeMannschaft(ziel, mannschaft, true);
   }
 
-  function dialog(reiter, person, position) {
+  function dialog(reiter, person, position, karte) {
     var istSpieler = reiter === "Spieler";
     var neu = !person;
     person = person || { name: "", nummer: "", position: position || "Tor", rolle: "", foto: "" };
-    var altesBild = person.foto ? (ziel.querySelector('button.spieler[data-name="' + CSS.escape(person.name) + '"] img') || {}).src : "";
+    var altesBild = person.foto && karte ? (karte.querySelector("img") || {}).src : "";
 
     var d = document.createElement("dialog");
     d.className = "bearbeiten-dialog";
@@ -142,7 +142,7 @@
       knopf.disabled = true; knopf.textContent = datei ? "Foto wird hochgeladen …" : "Speichere …";
       meldung(m, "");
       var daten = {
-        reiter: reiter, original: neu ? "" : person.name, name: name,
+        reiter: reiter, original: neu ? "" : person.name, zeile: neu ? "" : person.zeile, name: name,
         foto_entfernen: !!(d.querySelector("#d-foto-weg") || {}).checked
       };
       if (istSpieler) {
@@ -169,7 +169,7 @@
     if (loe) loe.addEventListener("click", function () {
       if (!confirm("„" + person.name + "“ wirklich aus dem Team entfernen?")) return;
       loe.disabled = true;
-      F.api("person_loeschen", { reiter: reiter, name: person.name }).then(function (j) {
+      F.api("person_loeschen", { reiter: reiter, name: person.name, zeile: person.zeile }).then(function (j) {
         mannschaft = { spieler: j.spieler || [], trainer: j.trainer || [] };
         zeichnen();
         d.close();
