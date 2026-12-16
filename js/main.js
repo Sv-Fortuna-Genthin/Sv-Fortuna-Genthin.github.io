@@ -29,7 +29,7 @@
 
   /* ---------- Kopf, Navigation, Fuß ---------- */
   var SEITEN = [
-    { id: "start", titel: "Start", url: "index.html" },
+    { id: "start", titel: "Start", url: "./" },
     { id: "spielplan", titel: "Spielplan", url: "spielplan.html" },
     { id: "mannschaft", titel: "Team", url: "mannschaft.html" },
     { id: "galerie", titel: "Galerie", url: "galerie.html" },
@@ -45,7 +45,7 @@
     kopf.className = "kopf";
     kopf.innerHTML =
       '<div class="container">' +
-      '<a class="marke" href="index.html"><span class="logo-schild"><img src="bilder/logo.png" alt="Vereinslogo Fortuna 89" width="27" height="40"></span><span><strong>' + VEREIN + "</strong><small>Herren · Kreisliga</small></span></a>" +
+      '<a class="marke" href="./"><span class="logo-schild"><img src="bilder/logo.png" alt="Vereinslogo Fortuna 89" width="27" height="40"></span><span><strong>' + VEREIN + "</strong><small>Herren · Kreisliga</small></span></a>" +
       '<nav class="nav" aria-label="Hauptmenü">' + nav + "</nav>" +
       '<a class="konto-link" href="intern.html"' + (seite === "intern" ? ' aria-current="page"' : "") + ' title="Mitgliederbereich" aria-label="Mitgliederbereich – ' + (angemeldet() ? "Mein Bereich" : "Anmelden") + '">' + icon("konto") +
       '<span class="konto-text">' + (angemeldet() ? "Mein Bereich" : "Anmelden") + "</span></a>" +

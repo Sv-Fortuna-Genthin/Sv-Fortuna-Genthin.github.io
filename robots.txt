@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /intern.html
+Disallow: /vorlagen/
+Disallow: /scripts/
+
+Sitemap: https://sv-fortuna-genthin.github.io/sitemap.xml
