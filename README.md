@@ -105,6 +105,20 @@ wird es vom Abruf nie verändert:
 
 `ergebnis`: zuerst unsere Tore, z. B. `"3:1"`.
 
+## Aufstellungen (automatisch von fussball.de)
+
+Zu jedem gespielten Spiel holt der Abruf unsere **Aufstellung** aus dem Spielbericht auf fussball.de
+(Startelf, Ersatzbank, Trainer, Torwart, Kapitän) und speichert sie in `daten/spiele.json`.
+Die Seite **`spiel.html?id=…`** zeigt sie auf einem Rasen. Erreichbar über „Aufstellung“ im Spielplan,
+„Aufstellung ansehen“ auf der Startseite und den Knopf in der Galerie.
+
+- **Fotos & Positionen** kommen aus dem Reiter *Spieler* der Google-Tabelle (bzw. über „Team“ bearbeiten).
+  Damit ein Spieler erkannt wird, muss der Name dort **wie auf fussball.de** geschrieben sein –
+  Vorname und Nachname reichen (z. B. „Max Muster“ passt auch zu „Max Peter Muster“).
+- Spieler **mit Foto** erscheinen mit Foto, alle anderen mit ihrer Rückennummer.
+- fussball.de kennt **keine Positionen**. Die Formation (z. B. 4-4-2) ergibt sich aus den Positionen
+  in der Tabelle; wer dort fehlt, wird auf freie Plätze verteilt.
+
 ## Mitgliederbereich (Anmelden, Besucher, Rechte, direkt bearbeiten)
 
 Die Seite **`intern.html`** (Symbol oben rechts) bietet:
