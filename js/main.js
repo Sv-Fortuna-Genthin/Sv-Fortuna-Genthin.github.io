@@ -21,6 +21,7 @@
     link: '<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>',
     stift: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
     kamera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    aufstellung: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/><path d="M8 3v3h8V3M8 21v-3h8v3"/>',
     konto: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.3 3.4-3.6 5.8-3.6s4.5 1.3 5.8 3.6"/>'
   };
   function icon(name) {
@@ -39,7 +40,7 @@
 
   function baueRahmen() {
     var nav = SEITEN.map(function (s) {
-      return '<a href="' + s.url + '"' + (s.id === seite ? ' aria-current="page"' : "") + ">" + icon(s.id) + "<span>" + s.titel + "</span></a>";
+      return '<a href="' + s.url + '"' + (s.id === seite || (seite === "spiel" && s.id === "spielplan") ? ' aria-current="page"' : "") + ">" + icon(s.id) + "<span>" + s.titel + "</span></a>";
     }).join("");
     var kopf = document.createElement("header");
     kopf.className = "kopf";
@@ -282,7 +283,9 @@
         status: String(roh.status || "").trim(),
         liga: roh.typ ? roh.typ === "ME" : /liga/i.test(roh.wettbewerb || ""),
         ort: String(roh.ort || "").trim(),
-        link: String(roh.link || "").trim()
+        link: String(roh.link || "").trim(),
+        id: String(roh.id || "").trim(),
+        aufstellung: roh.aufstellung && Array.isArray(roh.aufstellung.startelf) && roh.aufstellung.startelf.length ? roh.aufstellung : null
       });
     });
 
@@ -348,11 +351,14 @@
       ? '<span class="resultat"><span class="text-' + s.ausgang + '">' + standText(s) + '</span><span class="marker ' + s.ausgang + '" title="' + AUSGANG[s.ausgang] + '">' + MARKER[s.ausgang] + "</span></span>"
       : (s.datum < new Date() ? '<span class="status">Ergebnis folgt</span>' : '<span class="uhr">' + (s.hatUhrzeit ? s.uhrzeit : "–") + "</span>");
     var gegnerZeile = (s.heim ? VEREIN_KURZ + " – " + t(s.gegner) : t(s.gegner) + " – " + VEREIN_KURZ);
-    var stark = sichererLink(s.link) ? '<a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + gegnerZeile + "</a>" : gegnerZeile;
+    var stark = s.aufstellung && s.id
+      ? '<a href="' + spielAdresse(s) + '">' + gegnerZeile + "</a>"
+      : sichererLink(s.link) ? '<a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + gegnerZeile + "</a>" : gegnerZeile;
     return '<li class="zeile' + (istAbgesagt(s) ? " abgesagt" : "") + '">' +
       '<span class="datum"><b>' + s.datum.getDate() + "</b><small>" + MONAT[s.datum.getMonth()] + "</small></span>" +
       '<span class="info"><strong>' + stark + "</strong><small>" + WOCHENTAG[s.datum.getDay()] + " · " +
-      (s.heim ? "Heim" : "Auswärts") + (s.wettbewerb ? " · " + t(s.wettbewerb) : "") + "</small></span>" +
+      (s.heim ? "Heim" : "Auswärts") + (s.wettbewerb ? " · " + t(s.wettbewerb) : "") +
+      (s.aufstellung && s.id ? ' · <a class="chip-link" href="' + spielAdresse(s) + '">Aufstellung</a>' : "") + "</small></span>" +
       rechts + "</li>";
   }
 
@@ -413,6 +419,7 @@
         html += spielKopf(letztes) + paarung(letztes, true) +
           '<p class="ergebnis-hinweis text-' + letztes.ausgang + '">' + AUSGANG[letztes.ausgang] + "</p>";
         var knoepfe = "";
+        if (letztes.aufstellung && letztes.id) knoepfe += '<a class="button" href="' + spielAdresse(letztes) + '">' + icon("aufstellung") + "Aufstellung ansehen</a>";
         if (sichererLink(letztes.fotos)) knoepfe += '<a class="button" href="' + esc(letztes.fotos) + '" target="_blank" rel="noopener">' + icon("galerie") + "Fotos vom Spiel</a>";
         if (sichererLink(letztes.link)) knoepfe += '<a class="button zweit" href="' + esc(letztes.link) + '" target="_blank" rel="noopener">' + icon("link") + "Spiel auf fussball.de</a>";
         if (knoepfe) html += '<div class="buttons">' + knoepfe + "</div>";
@@ -487,6 +494,7 @@
         } else {
           button = '<span class="button" aria-disabled="true">Fotos folgen in Kürze</span>';
         }
+        if (s.aufstellung && s.id) button += '<a class="button zweit" href="' + spielAdresse(s) + '">' + icon("aufstellung") + "Aufstellung</a>";
         return '<article class="karte galerie-karte" data-datum="' + isoDatum(s.datum) + '" data-gegner="' + esc(s.gegner) + '"><div class="oben">' + spielKopf(s) + paarung(s, true) + "</div>" +
           '<div class="unten">' + button + "</div></article>";
       }).join("") + "</div>" +
@@ -570,6 +578,131 @@
       if (ziel.getAttribute("data-bearbeiten")) return;
       zeigeMannschaft(ziel, daten, false);
     }).catch(function (e) { if (!ziel.getAttribute("data-bearbeiten")) zeigeFehler(ziel, e); });
+  }
+
+  /* ---------- Aufstellung eines Spiels (spiel.html?id=…) ---------- */
+  function spielAdresse(s) { return "spiel.html?id=" + encodeURIComponent(s.id); }
+
+  function normName(x) {
+    return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/[^a-z\s-]/g, "").replace(/\s+/g, " ").trim();
+  }
+  // Spieler von fussball.de (Vorname(n) + Nachname) dem Eintrag in der Google-Tabelle zuordnen
+  function tabellenEintrag(p, kader) {
+    var nach = normName(p.nachname), vor = normName(p.vorname).split(/[\s-]+/);
+    var voll = normName(p.vorname + " " + p.nachname);
+    var treffer = kader.filter(function (k) { return normName(k.name) === voll; });
+    if (!treffer.length) {
+      treffer = kader.filter(function (k) {
+        var w = normName(k.name).split(" ");
+        if (w.length < 2) return false;
+        // Nachname am Ende, erster Vorname aus der Tabelle muss passen (z. B. „Hugo Wendl“ ↔ „Hugo Konstantin Wendl“)
+        return normName(k.name).slice(-nach.length) === nach && vor.indexOf(w[0]) >= 0;
+      });
+    }
+    return treffer.length === 1 ? treffer[0] : null;
+  }
+
+  var FORMATIONEN = [[4, 4, 2], [4, 3, 3], [4, 5, 1], [3, 5, 2], [5, 3, 2], [3, 4, 3], [5, 4, 1], [4, 2, 4], [3, 6, 1], [5, 2, 3]];
+  var REIHE = { Abwehr: 0, Mittelfeld: 1, Sturm: 2 };
+
+  /** Torwart + 3 Reihen. Positionen aus der Google-Tabelle, der Rest füllt die freien Plätze. */
+  function formation(startelf, kader) {
+    var spieler = startelf.map(function (p) {
+      var k = tabellenEintrag(p, kader);
+      return { p: p, k: k, pos: k ? k.position : "" };
+    });
+    var tw = spieler.filter(function (x) { return x.p.tw; })[0] ||
+      spieler.filter(function (x) { return x.pos === "Tor"; })[0] ||
+      spieler.filter(function (x) { return x.p.nr === "1"; })[0] || spieler[0];
+    var feld = spieler.filter(function (x) { return x !== tw; });
+    var reihen = [[], [], []], offen = [];
+    feld.forEach(function (x) { if (REIHE[x.pos] != null) reihen[REIHE[x.pos]].push(x); else offen.push(x); });
+    var bekannt = reihen.map(function (r) { return r.length; });
+    var ziel = FORMATIONEN.filter(function (f) {
+      return f[0] + f[1] + f[2] === feld.length && f[0] >= bekannt[0] && f[1] >= bekannt[1] && f[2] >= bekannt[2];
+    })[0];
+    if (!ziel) {
+      ziel = bekannt.slice();
+      ziel[1] += offen.length;   // passt keine übliche Formation: Rest ins Mittelfeld
+    }
+    offen.sort(function (a, b) { return (+a.p.nr || 99) - (+b.p.nr || 99); });
+    [0, 1, 2].forEach(function (i) { while (reihen[i].length < ziel[i] && offen.length) reihen[i].push(offen.shift()); });
+    reihen.forEach(function (r) { r.sort(function (a, b) { return (+a.p.nr || 99) - (+b.p.nr || 99); }); });
+    return { tw: tw, reihen: reihen, text: ziel.join("-") };
+  }
+
+  function kurzName(x, alle) {
+    var n = x.p.nachname || x.p.vorname || "#" + x.p.nr;
+    var doppelt = alle.filter(function (y) { return y.p.nachname === x.p.nachname; }).length > 1;
+    return doppelt && x.p.vorname ? x.p.vorname.charAt(0) + ". " + n : n;
+  }
+
+  function spielerPunkt(x, alle) {
+    var foto = x.k && sichererBild(x.k.foto);
+    var voll = (x.p.vorname + " " + x.p.nachname).trim();
+    return '<div class="punkt' + (foto ? " mit-foto" : "") + '" title="' + esc(voll) + '">' +
+      '<span class="kreis">' +
+      (foto ? '<img src="' + esc(bildAdresse(x.k.foto)) + '" referrerpolicy="no-referrer" alt="" loading="lazy"><span class="nr">' + esc(x.p.nr) + "</span>"
+            : '<span class="trikot">' + esc(x.p.nr) + "</span>") +
+      (x.p.c ? '<span class="kapitaen" title="Kapitän">C</span>' : "") + "</span>" +
+      '<span class="pname">' + esc(kurzName(x, alle)) + "</span></div>";
+  }
+
+  function rasenHtml(f) {
+    var alle = [f.tw].concat(f.reihen[0], f.reihen[1], f.reihen[2]);
+    // von oben (Sturm) nach unten (Tor), wie bei den bekannten Fußball-Apps
+    var zeilen = [f.reihen[2], f.reihen[1], f.reihen[0], [f.tw]];
+    return '<div class="rasen" role="img" aria-label="Aufstellung ' + f.text + '">' +
+      '<div class="linien" aria-hidden="true"><span class="mittellinie"></span><span class="anstoss"></span><span class="strafraum oben"></span><span class="strafraum unten"></span><span class="torraum oben"></span><span class="torraum unten"></span></div>' +
+      zeilen.map(function (z) { return '<div class="reihe">' + z.map(function (x) { return spielerPunkt(x, alle); }).join("") + "</div>"; }).join("") +
+      "</div>";
+  }
+
+  function bankHtml(bank, kader) {
+    if (!bank.length) return "";
+    return '<ul class="bank">' + bank.map(function (p) {
+      var k = tabellenEintrag(p, kader);
+      var foto = k && sichererBild(k.foto);
+      return "<li>" + (foto ? '<img src="' + esc(bildAdresse(k.foto)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : '<span class="trikot klein">' + esc(p.nr) + "</span>") +
+        "<span><strong>" + esc((p.vorname + " " + p.nachname).trim()) + "</strong>" + (p.nr ? "<small>Nr. " + esc(p.nr) + (p.tw ? " · Torwart" : "") + "</small>" : "") + "</span></li>";
+    }).join("") + "</ul>";
+  }
+
+  function seiteSpiel() {
+    var ziel = document.getElementById("inhalt");
+    var id = new URLSearchParams(location.search).get("id") || "";
+    Promise.all([ladeSpiele(), ladeVerein().catch(function () { return {}; })]).then(function (r) {
+      var v = bereiteSpieleVor(r[0]);
+      var kader = (Array.isArray(r[1].spieler) ? r[1].spieler : []).filter(function (k) { return k.name && !istPlatzhalter(k.name); });
+      var s = v.spiele.filter(function (x) { return x.id === id; })[0];
+      if (!s) {
+        ziel.innerHTML = '<div class="karte"><p class="leer">Dieses Spiel wurde nicht gefunden. <a href="spielplan.html#ergebnisse">Zu den Ergebnissen</a></p></div>';
+        return;
+      }
+      document.title = (s.heim ? VEREIN_KURZ + " – " + s.gegner : s.gegner + " – " + VEREIN_KURZ) + " – Aufstellung – " + VEREIN;
+      var kopf = document.querySelector(".seitenkopf h1");
+      if (kopf) kopf.textContent = "Aufstellung";
+      var html = '<section class="karte spiel-karte">' + spielKopf(s) + paarung(s, true) +
+        (s.tore ? '<p class="ergebnis-hinweis text-' + s.ausgang + '">' + AUSGANG[s.ausgang] + "</p>" : "") + "</section>";
+      if (!s.aufstellung) {
+        html += '<div class="karte"><p class="leer">Für dieses Spiel hat fussball.de (noch) keine Aufstellung veröffentlicht.</p></div>';
+      } else {
+        var f = formation(s.aufstellung.startelf, kader);
+        html += '<section class="aufstellung"><div class="aufstellung-kopf"><h2>' + VEREIN_KURZ + '</h2><span class="formation">' + f.text + "</span></div>" +
+          rasenHtml(f) + "</section>";
+        var bank = s.aufstellung.bank || [];
+        html += '<div class="raster raster-2">';
+        if (bank.length) html += '<section class="karte"><h2>Ersatzbank</h2>' + bankHtml(bank, kader) + "</section>";
+        if (s.aufstellung.trainer) html += '<section class="karte"><h2>Trainer</h2><ul class="bank"><li><span class="trikot klein">' + icon("person") + "</span><span><strong>" + esc(s.aufstellung.trainer) + "</strong></span></li></ul></section>";
+        html += "</div>" +
+          '<p class="bilanz-hinweis">Aufstellung laut Spielbericht auf fussball.de. Die Positionen stammen aus unserer Mannschaftsliste – fussball.de selbst kennt keine Positionen.</p>';
+      }
+      var knoepfe = "";
+      if (sichererLink(s.fotos)) knoepfe += '<a class="button" href="' + esc(s.fotos) + '" target="_blank" rel="noopener">' + icon("galerie") + "Fotos vom Spiel</a>";
+      if (sichererLink(s.link)) knoepfe += '<a class="button zweit" href="' + esc(s.link) + '" target="_blank" rel="noopener">' + icon("link") + "Spiel auf fussball.de</a>";
+      if (knoepfe) html += '<div class="buttons">' + knoepfe + "</div>";
+      ziel.innerHTML = html;
+    }).catch(function (e) { zeigeFehler(ziel, e); });
   }
 
   function seiteKontakt() {
@@ -701,7 +834,7 @@
 
   baueRahmen();
   besuchZaehlen();
-  var ROUTEN = { start: seiteStart, spielplan: seiteSpielplan, galerie: seiteGalerie, mannschaft: seiteMannschaft, kontakt: seiteKontakt };
+  var ROUTEN = { spiel: seiteSpiel, start: seiteStart, spielplan: seiteSpielplan, galerie: seiteGalerie, mannschaft: seiteMannschaft, kontakt: seiteKontakt };
   if (ROUTEN[seite]) ROUTEN[seite]();
   bearbeitenLaden();
 })();

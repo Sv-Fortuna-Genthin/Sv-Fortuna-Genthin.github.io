@@ -5,6 +5,9 @@
 - Google-Drive-Links ("fotos") bleiben erhalten: Sie werden über die Spiel-ID
   ("id") dem jeweiligen Spiel wieder zugeordnet.
 - Einträge mit "manuell": true werden nie verändert oder gelöscht.
+- Zu jedem gespielten Spiel wird unsere Aufstellung geholt (Startelf, Bank,
+  Trainer) und unter "aufstellung" gespeichert. Positionen kennt fussball.de
+  nicht – die kommen auf der Webseite aus der Google-Tabelle.
 
 fussball.de verschlüsselt die Tore mit einer wechselnden Schriftart. Die Schrift
 wird hier geladen und über die Zeichennamen ("one", "two", ...) entschlüsselt.
@@ -15,10 +18,11 @@ import re
 import sys
 import time
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from bs4 import BeautifulSoup
+from fontTools import agl
 from fontTools.ttLib import TTFont
 
 BASIS = Path(__file__).resolve().parent.parent
@@ -61,6 +65,66 @@ def entschluessele(span):
         _schriften[sid] = TTFont(io.BytesIO(daten)).getBestCmap()
     cmap = _schriften[sid]
     return "".join(ZIFFERN.get(cmap.get(ord(z), ""), "") for z in text)
+
+
+def text_entschluesseln(span):
+    """Wie entschluessele(), aber für Namen: Zeichennamen wie "a", "adieresis", "space"."""
+    if span is None:
+        return ""
+    sid = span.get("data-obfuscation")
+    text = "".join(span.find_all(string=True, recursive=False)).strip()
+    if not sid:
+        return re.sub(r"\s+", " ", text)
+    if sid not in _schriften:
+        daten = laden(f"{FD}/export.fontface/-/format/woff/id/{sid}/type/font")
+        _schriften[sid] = TTFont(io.BytesIO(daten)).getBestCmap()
+    cmap = _schriften[sid]
+    zeichen = []
+    for z in text:
+        g = cmap.get(ord(z))
+        zeichen.append(agl.toUnicode(g) if g else "")
+    return re.sub(r"\s+", " ", "".join(zeichen)).strip()
+
+
+def _person(el):
+    nr = el.select_one(".player-number")
+    nr = nr.get_text(strip=True).lstrip("0") if nr else ""
+    zeichen = el.select_one(".captain")
+    zeichen = zeichen.get_text(" ", strip=True).split() if zeichen else []
+    p = {
+        "nr": nr,
+        "vorname": text_entschluesseln(el.select_one(".firstname")),
+        "nachname": text_entschluesseln(el.select_one(".lastname")),
+    }
+    if "T" in zeichen:
+        p["tw"] = True
+    if "C" in zeichen:
+        p["c"] = True
+    return p
+
+
+def aufstellung_holen(spiel_id, heim):
+    """Unsere Aufstellung zu einem Spiel – oder None, wenn fussball.de keine zeigt."""
+    seite = "home" if heim else "away"
+    try:
+        soup = BeautifulSoup(laden(f"{FD}/ajax.match.lineup/-/mode/PAGE/spiel/{spiel_id}"), "html.parser")
+    except Exception as e:  # noqa: BLE001 – eine fehlende Aufstellung darf den Abruf nicht stoppen
+        print(f"Aufstellung {spiel_id} nicht abrufbar: {e}")
+        return None
+    startelf, bank, trainer = [], [], ""
+    for el in soup.select(f".player-wrapper.{seite}"):
+        bereich = el.find_parent(class_="club-wrapper")
+        klassen = (bereich.get("class") or []) if bereich else []
+        if "trainer" in klassen:
+            t = _person(el)
+            trainer = f"{t['vorname']} {t['nachname']}".strip()
+        elif "substitutes" in klassen:
+            bank.append(_person(el))
+        else:
+            startelf.append(_person(el))
+    if len(startelf) < 7:
+        return None
+    return {"startelf": startelf, "bank": bank, "trainer": trainer}
 
 
 def ort_von_spielseite(link):
@@ -175,6 +239,7 @@ def main():
     alte_spiele = alt.get("spiele", [])
     fotos = {s["id"]: s.get("fotos", "") for s in alte_spiele if s.get("id") and s.get("fotos")}
     alte_orte = {s["id"]: s.get("ort", "") for s in alte_spiele if s.get("id") and s.get("ort")}
+    alte_aufst = {s["id"]: s["aufstellung"] for s in alte_spiele if s.get("id") and s.get("aufstellung")}
     manuell = [s for s in alte_spiele if s.get("manuell")]
 
     saison, neu = abrufen(team_id)
@@ -189,11 +254,26 @@ def main():
             s["ort"] = alte_orte.get(s["id"], "")
             if not s["ort"] and s["datum"] >= heute:
                 s["ort"] = ort_von_spielseite(s["link"])
+    # Aufstellungen: gespielte Spiele einmal holen; die letzten Tage erneut (Nachträge im Spielbericht)
+    frisch_ab = (date.today() - timedelta(days=4)).isoformat()
+    geholt = 0
+    for s in neu:
+        if s["status"] or s["datum"] > heute or not re.fullmatch(r"[A-Z0-9]{20,}", s["id"]):
+            continue
+        if s["id"] in alte_aufst and s["datum"] < frisch_ab:
+            s["aufstellung"] = alte_aufst[s["id"]]
+            continue
+        a = aufstellung_holen(s["id"], s["heim"])
+        geholt += 1
+        time.sleep(1)  # fussball.de nicht überlasten
+        if a or s["id"] in alte_aufst:
+            s["aufstellung"] = a or alte_aufst[s["id"]]
+    print(f"{geholt} Aufstellungen abgefragt.")
     alle = sorted(neu + manuell, key=lambda s: (s.get("datum", ""), s.get("uhrzeit", "")))
 
     ausgabe = {
         "saison": saison,
-        "hinweis": "Wird automatisch von fussball.de aktualisiert. Nur das Feld \"fotos\" selbst ausfüllen.",
+        "hinweis": "Wird automatisch von fussball.de aktualisiert (auch die Aufstellungen). Nur das Feld \"fotos\" selbst ausfüllen.",
         "spiele": alle,
     }
     text = json.dumps(ausgabe, ensure_ascii=False, indent=2) + "\n"

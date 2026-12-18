@@ -1,6 +1,6 @@
 {
   "saison": "2026/27",
-  "hinweis": "Wird automatisch von fussball.de aktualisiert. Nur das Feld \"fotos\" selbst ausfüllen.",
+  "hinweis": "Wird automatisch von fussball.de aktualisiert (auch die Aufstellungen). Nur das Feld \"fotos\" selbst ausfüllen.",
   "spiele": [
     {
       "id": "031F0N3KJ4000000VS5489BUVUR5FS5A",
@@ -14,7 +14,96 @@
       "status": "",
       "ort": "Rasenplatz, Sportplatz Karow, Friedenstr. 27, 39307 Karow",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-fsv-saxonia-tangermuende/-/spiel/031F0N3KJ4000000VS5489BUVUR5FS5A",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "86",
+            "vorname": "Christian",
+            "nachname": "Bülow",
+            "tw": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake",
+            "c": true
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "16",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "1",
+            "vorname": "Kevin",
+            "nachname": "Schröder"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          },
+          {
+            "nr": "22",
+            "vorname": "Peer",
+            "nachname": "Hildebrandt"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031DR4H15S000000VS5489BUVUR5FS5A",
@@ -28,7 +117,106 @@
       "status": "",
       "ort": "Rasenplatz, Sportplatz Karow, Friedenstr. 27, 39307 Karow",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-esv-kirchmoeser/-/spiel/031DR4H15S000000VS5489BUVUR5FS5A",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "86",
+            "vorname": "Christian",
+            "nachname": "Bülow",
+            "tw": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "16",
+            "vorname": "",
+            "nachname": "k.A."
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt",
+            "c": true
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "5",
+            "vorname": "Jessica",
+            "nachname": "Damann"
+          },
+          {
+            "nr": "6",
+            "vorname": "",
+            "nachname": "k.A."
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          },
+          {
+            "nr": "21",
+            "vorname": "Rico",
+            "nachname": "Müller"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031F0NGIB0000000VS5489BUVUR5FS5A",
@@ -42,7 +230,91 @@
       "status": "",
       "ort": "Rasenplatz, Sportplatz Karow, Friedenstr. 27, 39307 Karow",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-fc-borussia-brandenburg-ii/-/spiel/031F0NGIB0000000VS5489BUVUR5FS5A",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "86",
+            "vorname": "Christian",
+            "nachname": "Bülow",
+            "tw": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "16",
+            "vorname": "",
+            "nachname": "k.A."
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt",
+            "c": true
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "1",
+            "vorname": "Kevin",
+            "nachname": "Schröder"
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "22",
+            "vorname": "Rico",
+            "nachname": "Müller"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031FT4H65C000000VS5489BTVVG7L386",
@@ -70,7 +342,91 @@
       "status": "",
       "ort": "Rasenplatz, Stadion Genthin, Berliner Chaussee, 39307 Genthin",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-tsv-brettin-rossdorf-flex/-/spiel/031HT5SFIO000000VS5489BTVSRD0UH9",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "1",
+            "vorname": "Kevin",
+            "nachname": "Schröder",
+            "tw": true
+          },
+          {
+            "nr": "4",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "16",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt",
+            "c": true
+          },
+          {
+            "nr": "19",
+            "vorname": "Rico",
+            "nachname": "Müller"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "5",
+            "vorname": "Jessica",
+            "nachname": "Damann"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQD0C000000VS5489BTVVG7L386",
@@ -84,7 +440,91 @@
       "status": "",
       "ort": "Rasenplatz, Sportplatz Jerichow, Elslakenweg 1, 39319 Jerichow",
       "link": "https://www.fussball.de/spiel/sv-lokomotive-jerichow-sv-fortuna-genthin/-/spiel/031G0OQD0C000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          },
+          {
+            "nr": "18",
+            "vorname": "Elias",
+            "nachname": "Fichtner",
+            "tw": true
+          },
+          {
+            "nr": "4",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake",
+            "c": true
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "5",
+            "vorname": "Jessica",
+            "nachname": "Damann"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "22",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031RMH1CK4000000VS5489BUVVE0O1R6",
@@ -98,7 +538,101 @@
       "status": "",
       "ort": "Rasenplatz, Stadion Genthin, Berliner Chaussee, 39307 Genthin",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-woermlitzer-sv-90-e-v/-/spiel/031RMH1CK4000000VS5489BUVVE0O1R6",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "1",
+            "vorname": "Kevin",
+            "nachname": "Schröder",
+            "tw": true
+          },
+          {
+            "nr": "4",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake",
+            "c": true
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "22",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "3",
+            "vorname": "Rico",
+            "nachname": "Müller"
+          },
+          {
+            "nr": "5",
+            "vorname": "Jessica",
+            "nachname": "Damann"
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQCMG000000VS5489BTVVG7L386",
@@ -112,7 +646,91 @@
       "status": "",
       "ort": "Rasenplatz, Stadion Genthin, Berliner Chaussee, 39307 Genthin",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-sv-gruen-weiss-bergzow/-/spiel/031G0OQCMG000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "18",
+            "vorname": "Elias",
+            "nachname": "Fichtner",
+            "tw": true
+          },
+          {
+            "nr": "4",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "6",
+            "vorname": "Florian",
+            "nachname": "Jänecke"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake",
+            "c": true
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "22",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQCAC000000VS5489BTVVG7L386",
@@ -126,7 +744,81 @@
       "status": "",
       "ort": "Kunstrasenplatz, Sportplatz Möckern - Platz 2, Am Sportplatz 7, 39291 Möckern",
       "link": "https://www.fussball.de/spiel/moeckeraner-tv-sv-fortuna-genthin/-/spiel/031G0OQCAC000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "22",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          },
+          {
+            "nr": "1",
+            "vorname": "Kevin",
+            "nachname": "Schröder",
+            "tw": true
+          },
+          {
+            "nr": "4",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "6",
+            "vorname": "Florian",
+            "nachname": "Jänecke"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake",
+            "c": true
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQCGK000000VS5489BTVVG7L386",
@@ -140,7 +832,70 @@
       "status": "",
       "ort": "Rasenplatz, Sportplatz Lübs, Am Sportplatz, 39264 Lübs",
       "link": "https://www.fussball.de/spiel/vfl-gehrden-ii-sv-fortuna-genthin/-/spiel/031G0OQCGK000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum",
+            "c": true
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "22",
+            "vorname": "Peer",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          },
+          {
+            "nr": "18",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt",
+            "tw": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "6",
+            "vorname": "Florian",
+            "nachname": "Jänecke"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          }
+        ],
+        "bank": [],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQBV8000000VS5489BTVVG7L386",
@@ -154,7 +909,86 @@
       "status": "",
       "ort": "Rasenplatz, Sportplatz Parey, Rudolf-Breitscheid-Str. 54, 39317 Parey",
       "link": "https://www.fussball.de/spiel/spg-guesen-parey-ii-sv-fortuna-genthin/-/spiel/031G0OQBV8000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "16",
+            "vorname": "Elias",
+            "nachname": "Fichtner"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "22",
+            "vorname": "Peer",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          },
+          {
+            "nr": "18",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt",
+            "c": true
+          },
+          {
+            "nr": "5",
+            "vorname": "Jessica",
+            "nachname": "Damann"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "86",
+            "vorname": "Christian",
+            "nachname": "Bülow",
+            "tw": true
+          },
+          {
+            "nr": "6",
+            "vorname": "Florian",
+            "nachname": "Jänecke"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQBQO000000VS5489BTVVG7L386",
@@ -168,7 +1002,85 @@
       "status": "",
       "ort": "Kunstrasenplatz, Stadion Genthin Pl.2, Berliner Chaussee, 39307 Genthin",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-sv-eiche-redekin/-/spiel/031G0OQBQO000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "25",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt",
+            "c": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "6",
+            "vorname": "Florian",
+            "nachname": "Jänecke"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "14",
+            "vorname": "Elias",
+            "nachname": "Bannasch"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "16",
+            "vorname": "Elias",
+            "nachname": "Fichtner"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "22",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQBJS000000VS5489BTVVG7L386",
@@ -182,7 +1094,91 @@
       "status": "",
       "ort": "Rasenplatz, Stadion Genthin, Berliner Chaussee, 39307 Genthin",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-sg-blau-weiss-niegripp-ii/-/spiel/031G0OQBJS000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "86",
+            "vorname": "Christian",
+            "nachname": "Bülow",
+            "tw": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "6",
+            "vorname": "Florian",
+            "nachname": "Jänecke"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt",
+            "c": true
+          },
+          {
+            "nr": "22",
+            "vorname": "Kevin",
+            "nachname": "Nethe"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "5",
+            "vorname": "Jessica",
+            "nachname": "Damann"
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQBEG000000VS5489BTVVG7L386",
@@ -196,7 +1192,81 @@
       "status": "",
       "ort": "Rasenplatz, Stadion Genthin, Berliner Chaussee, 39307 Genthin",
       "link": "https://www.fussball.de/spiel/sv-fortuna-genthin-sg-traktor-schermen/-/spiel/031G0OQBEG000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "86",
+            "vorname": "Christian",
+            "nachname": "Bülow",
+            "tw": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake",
+            "c": true
+          },
+          {
+            "nr": "11",
+            "vorname": "Stefan",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "20",
+            "vorname": "Jean-Claude",
+            "nachname": "Przychodni"
+          }
+        ],
+        "bank": [
+          {
+            "nr": "16",
+            "vorname": "Elias",
+            "nachname": "Fichtner"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "031G0OQBCS000000VS5489BTVVG7L386",
@@ -210,7 +1280,81 @@
       "status": "",
       "ort": "Rasenplatz, Sportplatz Hohenwarthe - Platz 1, Am Sportplatz 31, 39291 Hohenwarthe",
       "link": "https://www.fussball.de/spiel/sv-eintracht-hohenwarthe-ii-sv-fortuna-genthin/-/spiel/031G0OQBCS000000VS5489BTVVG7L386",
-      "fotos": ""
+      "fotos": "",
+      "aufstellung": {
+        "startelf": [
+          {
+            "nr": "13",
+            "vorname": "Phil",
+            "nachname": "Pflaumbaum"
+          },
+          {
+            "nr": "15",
+            "vorname": "Sebastian",
+            "nachname": "Kopp"
+          },
+          {
+            "nr": "17",
+            "vorname": "Diego",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "19",
+            "vorname": "Florian",
+            "nachname": "August"
+          },
+          {
+            "nr": "23",
+            "vorname": "Peter",
+            "nachname": "Bülow"
+          },
+          {
+            "nr": "86",
+            "vorname": "Christian",
+            "nachname": "Bülow",
+            "tw": true
+          },
+          {
+            "nr": "2",
+            "vorname": "Tim",
+            "nachname": "Dake"
+          },
+          {
+            "nr": "7",
+            "vorname": "Simon Michel",
+            "nachname": "Kindler"
+          },
+          {
+            "nr": "8",
+            "vorname": "Vin Noel",
+            "nachname": "Hildebrandt"
+          },
+          {
+            "nr": "9",
+            "vorname": "Fabian",
+            "nachname": "Kiesewetter"
+          },
+          {
+            "nr": "10",
+            "vorname": "Marie-Sophie",
+            "nachname": "Dake",
+            "c": true
+          }
+        ],
+        "bank": [
+          {
+            "nr": "16",
+            "vorname": "Elias",
+            "nachname": "Fichtner"
+          },
+          {
+            "nr": "22",
+            "vorname": "Kevin",
+            "nachname": "Schröder"
+          }
+        ],
+        "trainer": "Peer Hildebrandt"
+      }
     },
     {
       "id": "032L339USO000000VS5489BUVT7T9F23",
