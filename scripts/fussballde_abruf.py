@@ -96,6 +96,7 @@ def _person(el):
         "vorname": text_entschluesseln(el.select_one(".firstname")),
         "nachname": text_entschluesseln(el.select_one(".lastname")),
     }
+    p["_pid"] = _profil_id(el.get("href", ""))
     if "T" in zeichen:
         p["tw"] = True
     if "C" in zeichen:
@@ -125,6 +126,48 @@ def aufstellung_holen(spiel_id, heim):
     if len(startelf) < 7:
         return None
     return {"startelf": startelf, "bank": bank, "trainer": trainer}
+
+
+def _profil_id(href):
+    """Kennung aus einem Spielerprofil-Link (…/player-id/XYZ oder …/userid/XYZ)."""
+    m = re.search(r"/(?:player-id|userid)/([A-Z0-9]+)", href or "")
+    return m.group(1) if m else ""
+
+
+def spielverlauf_holen(spiel_id, heim, aufstellung):
+    """Unsere Einwechslungen und Torschützen aus dem Spielverlauf – oder None bei Fehlern.
+    Die Namen im Spielverlauf sind mit einer Schrift ohne lesbare Zeichennamen verschlüsselt;
+    deshalb ordnen wir über den Profil-Link den Spielern der Aufstellung zu."""
+    personen = {p["_pid"]: f"{p['vorname']} {p['nachname']}".strip()
+                for p in aufstellung["startelf"] + aufstellung["bank"] if p.get("_pid")}
+    seite = "event-left" if heim else "event-right"
+    try:
+        soup = BeautifulSoup(laden(f"{FD}/ajax.match.course/-/mode/PAGE/spiel/{spiel_id}"), "html.parser")
+    except Exception as e:  # noqa: BLE001
+        print(f"Spielverlauf {spiel_id} nicht abrufbar: {e}")
+        return None
+    rein, tore = [], []
+    for ev in soup.select(f".row-event.{seite}"):
+        spieler = ev.select_one(".column-player")
+        if spieler is None:
+            continue
+        if ev.select_one(".icon-substitute"):
+            # erster Link = eingewechselt, zweiter (nach „für“) = ausgewechselt
+            links = spieler.select("a[href*='spielerprofil']")
+            name = personen.get(_profil_id(links[0].get("href"))) if links else ""
+            if name:
+                rein.append(name)
+        elif ev.select_one(".column-event .score-left, .column-event .score-right"):
+            text = spieler.get_text(" ", strip=True).lower()
+            if "eigentor" in text:
+                continue
+            link = spieler.select_one("a[href*='spielerprofil']")
+            name = personen.get(_profil_id(link.get("href"))) if link else ""
+            if name:
+                tore.append(name)
+            elif link:
+                tore.append("?")  # Torschütze nicht in unserer Aufstellung (z. B. Eigentor des Gegners)
+    return {"eingewechselt": rein, "tore": tore}
 
 
 def ort_von_spielseite(link):
@@ -260,14 +303,25 @@ def main():
     for s in neu:
         if s["status"] or s["datum"] > heute or not re.fullmatch(r"[A-Z0-9]{20,}", s["id"]):
             continue
-        if s["id"] in alte_aufst and s["datum"] < frisch_ab:
-            s["aufstellung"] = alte_aufst[s["id"]]
+        alt_a = alte_aufst.get(s["id"])
+        if alt_a and s["datum"] < frisch_ab and "tore" in alt_a:
+            s["aufstellung"] = alt_a
             continue
         a = aufstellung_holen(s["id"], s["heim"])
         geholt += 1
         time.sleep(1)  # fussball.de nicht überlasten
-        if a or s["id"] in alte_aufst:
-            s["aufstellung"] = a or alte_aufst[s["id"]]
+        if a:
+            verlauf = spielverlauf_holen(s["id"], s["heim"], a)
+            time.sleep(1)
+            if verlauf is not None:
+                a.update(verlauf)
+            elif alt_a and "tore" in alt_a:
+                a["eingewechselt"], a["tore"] = alt_a.get("eingewechselt", []), alt_a["tore"]
+        if a:
+            for p in a["startelf"] + a["bank"]:
+                p.pop("_pid", None)
+        if a or alt_a:
+            s["aufstellung"] = a or alt_a
     print(f"{geholt} Aufstellungen abgefragt.")
     alle = sorted(neu + manuell, key=lambda s: (s.get("datum", ""), s.get("uhrzeit", "")))
 
