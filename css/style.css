@@ -580,3 +580,12 @@ button.spieler.frisch { animation: frisch 1.6s ease-out; }
 .spieler .stat-spiele { left: 8px; }
 .spieler .stat-tore { right: 8px; }
 .spieler .stat-tore svg { color: var(--gruen-tief); }
+
+/* Ziehen auf dem Rasen */
+#aufstellung[data-bearbeiten] .platz { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#aufstellung[data-bearbeiten] .platz img { -webkit-user-drag: none; pointer-events: none; }
+#aufstellung .platz.zieht { opacity: .35; }
+#aufstellung .platz.ziel .kreis { outline: 3px solid var(--gelb, #f2d000); outline-offset: 4px; transform: scale(1.08); }
+.punkt.geist { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+.punkt.geist .pname { color: #fff; }
+body.zieht-gerade { -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
