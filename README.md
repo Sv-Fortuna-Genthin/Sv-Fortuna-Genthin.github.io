@@ -116,8 +116,10 @@ Die Seite **`spiel.html?id=…`** zeigt sie auf einem Rasen. Erreichbar über �
   Damit ein Spieler erkannt wird, muss der Name dort **wie auf fussball.de** geschrieben sein –
   Vorname und Nachname reichen (z. B. „Max Muster“ passt auch zu „Max Peter Muster“).
 - Spieler **mit Foto** erscheinen mit Foto, alle anderen mit ihrer Rückennummer.
-- fussball.de kennt **keine Positionen**. Die Formation (z. B. 4-4-2) ergibt sich aus den Positionen
-  in der Tabelle; wer dort fehlt, wird auf freie Plätze verteilt.
+- Gezeigt wird immer unsere Formation **3-4-2-1** (3 Abwehr, 2 Läufer, 2 Sechser, 2 Zehner, 1 Stürmer).
+  fussball.de kennt keine Positionen – deshalb gilt die Position aus der Tabelle:
+  *Abwehr* → Abwehr (sonst Läufer), *Mittelfeld* → Sechser, Läufer, Zehner, *Sturm* → Stürmer (sonst Zehner).
+  Wer dort fehlt, füllt die freien Plätze. Die Plätze sind in `js/main.js` unter `PLAETZE` festgelegt.
 
 ## Mitgliederbereich (Anmelden, Besucher, Rechte, direkt bearbeiten)
 
