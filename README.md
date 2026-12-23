@@ -107,6 +107,12 @@ wird es vom Abruf nie verändert:
 
 ## Aufstellungen (automatisch von fussball.de)
 
+Auf der Seite **Team** zeigt jedes Spielerbild unten links die **Einsätze** (Startelf und Einwechslungen)
+und unten rechts die **Tore** – automatisch aus den Spielberichten. Spieler, die in Spielberichten stehen,
+aber noch nicht in der Tabelle, legt die Webseite beim Öffnen von „Team“ durch einen Helfer selbst an
+(Position „Unbekannt“).
+
+
 Zu jedem gespielten Spiel holt der Abruf unsere **Aufstellung** aus dem Spielbericht auf fussball.de
 (Startelf, Ersatzbank, Trainer, Torwart, Kapitän) und speichert sie in `daten/spiele.json`.
 Die Seite **`spiel.html?id=…`** zeigt sie auf einem Rasen. Erreichbar über „Aufstellung“ im Spielplan,

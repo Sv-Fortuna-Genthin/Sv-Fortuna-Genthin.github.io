@@ -102,7 +102,27 @@
             "nachname": "Hildebrandt"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Florian August",
+          "Sebastian Kopp"
+        ],
+        "tore": [
+          "Fabian Kiesewetter",
+          "Diego Hildebrandt",
+          "Vin Noel Hildebrandt",
+          "Tim Dake",
+          "Peter Bülow",
+          "Diego Hildebrandt",
+          "Diego Hildebrandt",
+          "Sebastian Kopp",
+          "Florian August",
+          "Phil Pflaumbaum",
+          "Vin Noel Hildebrandt",
+          "Phil Pflaumbaum",
+          "Sebastian Kopp",
+          "Sebastian Kopp"
+        ]
       }
     },
     {
@@ -215,7 +235,22 @@
             "nachname": "Müller"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Elias Bannasch",
+          "Jean-Claude Przychodni",
+          "Stefan Kiesewetter",
+          "Sebastian Kopp",
+          "Rico Müller",
+          "Florian August",
+          "Jessica Damann"
+        ],
+        "tore": [
+          "Simon Michel Kindler",
+          "Peter Bülow",
+          "Diego Hildebrandt",
+          "Fabian Kiesewetter"
+        ]
       }
     },
     {
@@ -313,7 +348,14 @@
             "nachname": "Müller"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Kevin Schröder",
+          "Florian August",
+          "Stefan Kiesewetter",
+          "Rico Müller"
+        ],
+        "tore": []
       }
     },
     {
@@ -425,7 +467,12 @@
             "nachname": "Kopp"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Jessica Damann",
+          "Sebastian Kopp"
+        ],
+        "tore": []
       }
     },
     {
@@ -523,7 +570,15 @@
             "nachname": "Nethe"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Kevin Nethe",
+          "Sebastian Kopp"
+        ],
+        "tore": [
+          "Diego Hildebrandt",
+          "Stefan Kiesewetter"
+        ]
       }
     },
     {
@@ -631,7 +686,18 @@
             "nachname": "Przychodni"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Elias Bannasch",
+          "Jean-Claude Przychodni",
+          "Florian August",
+          "Jessica Damann",
+          "Sebastian Kopp"
+        ],
+        "tore": [
+          "Diego Hildebrandt",
+          "Peter Bülow"
+        ]
       }
     },
     {
@@ -729,7 +795,15 @@
             "nachname": "Nethe"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Elias Bannasch",
+          "Sebastian Kopp",
+          "Florian August"
+        ],
+        "tore": [
+          "Florian Jänecke"
+        ]
       }
     },
     {
@@ -817,7 +891,16 @@
             "nachname": "Przychodni"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Jean-Claude Przychodni",
+          "Florian August"
+        ],
+        "tore": [
+          "Jean-Claude Przychodni",
+          "Vin Noel Hildebrandt",
+          "Peter Bülow"
+        ]
       }
     },
     {
@@ -894,7 +977,11 @@
           }
         ],
         "bank": [],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [],
+        "tore": [
+          "Florian Jänecke"
+        ]
       }
     },
     {
@@ -987,7 +1074,15 @@
             "nachname": "Przychodni"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Christian Bülow",
+          "Jean-Claude Przychodni"
+        ],
+        "tore": [
+          "Fabian Kiesewetter",
+          "Stefan Kiesewetter"
+        ]
       }
     },
     {
@@ -1079,7 +1174,13 @@
             "nachname": "Nethe"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Kevin Nethe"
+        ],
+        "tore": [
+          "Peter Bülow"
+        ]
       }
     },
     {
@@ -1177,7 +1278,14 @@
             "nachname": "Przychodni"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Stefan Kiesewetter",
+          "Jean-Claude Przychodni",
+          "Florian August",
+          "Jessica Damann"
+        ],
+        "tore": []
       }
     },
     {
@@ -1265,7 +1373,16 @@
             "nachname": "August"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Elias Fichtner",
+          "Florian August"
+        ],
+        "tore": [
+          "Simon Michel Kindler",
+          "Stefan Kiesewetter",
+          "Phil Pflaumbaum"
+        ]
       }
     },
     {
@@ -1353,7 +1470,11 @@
             "nachname": "Schröder"
           }
         ],
-        "trainer": "Peer Hildebrandt"
+        "trainer": "Peer Hildebrandt",
+        "eingewechselt": [
+          "Elias Fichtner"
+        ],
+        "tore": []
       }
     },
     {

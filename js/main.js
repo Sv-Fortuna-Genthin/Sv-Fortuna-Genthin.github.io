@@ -525,6 +525,7 @@
       : "<span>" + esc(initialen(p.name)) + "</span>";
     var inhalt = '<div class="bild">' + bild +
       (nummer != null && nummer !== "" ? '<span class="nummer">' + esc(nummer) + "</span>" : "") +
+      (nummer !== null ? statistikHtml(statistikFuer(p)) : "") +
       '</div><div class="name"><strong>' + t(p.name) + "</strong><small>" + t(unterzeile) + "</small></div>";
     if (!reiter) return '<div class="karte spieler">' + inhalt + "</div>";
     return '<button type="button" class="karte spieler bearbeitbar" data-reiter="' + reiter + '" data-name="' + esc(p.name) + '" data-zeile="' + esc(p.zeile || "") + '" aria-label="' + esc(p.name) + ' bearbeiten">' +
@@ -539,7 +540,60 @@
     return pfad && !istPlatzhalter(pfad) && !/^(javascript|data):/i.test(pfad);
   }
 
-  var POSITIONEN = ["Tor", "Abwehr", "Mittelfeld", "Sturm"];
+  var POSITIONEN = ["Tor", "Abwehr", "Mittelfeld", "Sturm", "Unbekannt"];
+
+  /* ---------- Statistik aus den Spielberichten (Einsätze inkl. Einwechslungen, Tore) ---------- */
+  var statistikSpiele = null; // Spiele mit Aufstellung, sobald geladen
+  function vollerName(p) { return (p.vorname + " " + p.nachname).replace(/\s+/g, " ").trim(); }
+  // Alle Personen aus den Spielberichten mit Einsätzen und Toren (Schlüssel: voller Name laut fussball.de)
+  function spielberichtPersonen(spiele) {
+    var o = {};
+    (spiele || []).forEach(function (sp) {
+      var a = sp.aufstellung;
+      if (!a) return;
+      var alle = (a.startelf || []).concat(a.bank || []).filter(function (p) { return !ohneName(p); });
+      var gespielt = {};
+      (a.startelf || []).forEach(function (p) { if (!ohneName(p)) gespielt[vollerName(p)] = true; });
+      (a.eingewechselt || []).forEach(function (n) { gespielt[n] = true; });
+      alle.forEach(function (p) {
+        var n = vollerName(p);
+        var e = o[n] = o[n] || { p: p, spiele: 0, tore: 0 };
+        if (+p.nr) e.p = p; // jüngste Rückennummer behalten
+      });
+      Object.keys(gespielt).forEach(function (n) { if (o[n]) o[n].spiele++; });
+      (a.tore || []).forEach(function (n) { if (o[n]) o[n].tore++; });
+    });
+    return o;
+  }
+  // Einsätze und Tore für einen Spieler aus der Tabelle (null, wenn er in keinem Spielbericht steht)
+  function statistikFuer(kaderSpieler) {
+    if (!statistikSpiele || istPlatzhalter(kaderSpieler.name)) return null;
+    var personen = spielberichtPersonen(statistikSpiele);
+    var summe = null;
+    Object.keys(personen).forEach(function (n) {
+      var e = personen[n];
+      if (tabellenEintrag(e.p, [kaderSpieler])) {
+        summe = summe || { spiele: 0, tore: 0 };
+        summe.spiele += e.spiele; summe.tore += e.tore;
+      }
+    });
+    return summe;
+  }
+  // Spieler aus den Spielberichten, die noch nicht in der Tabelle stehen
+  function fehlendeSpieler(kader, trainer) {
+    var personen = spielberichtPersonen(statistikSpiele);
+    // Trainer, die mal mitgespielt haben, stehen schon im Trainerteam
+    var echte = kader.concat(trainer || []).filter(function (k) { return k.name && !istPlatzhalter(k.name); });
+    return Object.keys(personen).filter(function (n) { return !tabellenEintrag(personen[n].p, echte); })
+      .map(function (n) { return { name: n, nummer: personen[n].p.nr || "" }; });
+  }
+  var BALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.2l3.6 2.6-1.4 4.2H9.8L8.4 9.8z" fill="currentColor"/><path d="M12 7.2V2.3M15.6 9.8l4.6-1.5M14.2 14l2.9 4M9.8 14l-2.9 4M8.4 9.8L3.8 8.3" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
+  var TRIKOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3L3 6l2 4.5 2-1V21h10V9.5l2 1L21 6l-5.5-3c-.6 1.6-1.9 2.5-3.5 2.5S9.1 4.6 8.5 3z" fill="currentColor"/></svg>';
+  function statistikHtml(st) {
+    if (!st) return "";
+    return '<span class="stat stat-spiele" title="' + st.spiele + (st.spiele === 1 ? " Spiel" : " Spiele") + '">' + TRIKOT + st.spiele + "</span>" +
+      '<span class="stat stat-tore" title="' + st.tore + (st.tore === 1 ? " Tor" : " Tore") + '">' + BALL + st.tore + "</span>";
+  }
 
   /** Zeichnet die Mannschaft. Mit bearbeiten=true sind die Karten antippbar und jede Position hat „+ Hinzufügen“. */
   function zeigeMannschaft(ziel, daten, bearbeiten) {
@@ -551,7 +605,7 @@
       var pos = p.position || "Weitere";
       (gruppen[pos] = gruppen[pos] || []).push(p);
     });
-    Object.keys(gruppen).forEach(function (k) { if (reihenfolge.indexOf(k) < 0) reihenfolge.push(k); });
+    Object.keys(gruppen).forEach(function (k) { if (reihenfolge.indexOf(k) < 0) reihenfolge.splice(reihenfolge.length - 1, 0, k); }); // „Unbekannt“ bleibt am Ende
 
     var html = "";
     if (trainer.length || bearbeiten) {
@@ -571,9 +625,19 @@
     ziel.innerHTML = html || '<div class="karte"><p class="leer">Noch keine Spieler eingetragen.</p></div>';
   }
 
+  var statistikVersprechen = null;
+  function statistikLaden() {
+    statistikVersprechen = statistikVersprechen || ladeJson("daten/spiele.json").then(function (d) {
+      statistikSpiele = (d && d.spiele || []).filter(function (s) { return s.aufstellung; });
+      return statistikSpiele;
+    }).catch(function () { statistikSpiele = []; return []; });
+    return statistikVersprechen;
+  }
+
   function seiteMannschaft() {
     var ziel = document.getElementById("inhalt");
-    ladeVerein().then(function (daten) {
+    Promise.all([ladeVerein(), statistikLaden()]).then(function (r) {
+      var daten = r[0];
       // Ist der Bearbeiten-Modus schon aktiv (schneller als die Tabelle), nicht überschreiben
       if (ziel.getAttribute("data-bearbeiten")) return;
       zeigeMannschaft(ziel, daten, false);
@@ -981,7 +1045,8 @@
     bereiteSpieleVor: bereiteSpieleVor, istPlatzhalter: istPlatzhalter, datumLang: datumLang,
     sitzung: sitzung, angemeldet: angemeldet, speichereSitzung: speichereSitzung, loescheSitzung: loescheSitzung,
     api: api, dienstAdresse: dienstAdresse, zeigeFehler: zeigeFehler, zeigeMannschaft: zeigeMannschaft,
-    POSITIONEN: POSITIONEN, isoDatum: isoDatum, seite: seite
+    POSITIONEN: POSITIONEN, isoDatum: isoDatum, seite: seite,
+    statistikLaden: statistikLaden, fehlendeSpieler: fehlendeSpieler
   };
 
   baueRahmen();

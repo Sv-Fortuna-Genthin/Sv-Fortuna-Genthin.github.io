@@ -59,7 +59,8 @@ function doPost(e) {
     mannschaft: mannschaft_,
     person_speichern: personSpeichern_,
     person_loeschen: personLoeschen_,
-    aufstellung_speichern: aufstellungSpeichern_
+    aufstellung_speichern: aufstellungSpeichern_,
+    kader_ergaenzen: kaderErgaenzen_
   };
   var f = aktionen[anfrage.aktion];
   if (!f) return antwort_({ ok: false, fehler: "Unbekannte Aktion." });
@@ -610,7 +611,7 @@ function verbindungTesten() {
 
 /* ---------- Mannschaft direkt auf der Seite „Team“ bearbeiten ---------- */
 
-var POSITIONEN = ["Tor", "Abwehr", "Mittelfeld", "Sturm"];
+var POSITIONEN = ["Tor", "Abwehr", "Mittelfeld", "Sturm", "Unbekannt"];
 var SPALTEN_M = {
   nummer: ["nummer", "nr", "nr.", "rückennummer", "trikotnummer"],
   name: ["name", "vorname nachname", "spieler", "trainer"],
@@ -805,4 +806,37 @@ function aufstellungSpeichern_(a) {
     sperre.releaseLock();
   }
   return { gespeichert: zeilen.length };
+}
+
+/* ---------- Fehlende Spieler aus den Spielberichten ergänzen ---------- */
+function kaderErgaenzen_(a) {
+  var m = mitgliedPflicht_(a.token);
+  hochladenPflicht_(m);
+  var liste = (Array.isArray(a.spieler) ? a.spieler : []).slice(0, 60);
+  var neu = 0;
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(30000);
+  try {
+    var pr = personenReiter_("Spieler");
+    var alle = personenLesen_(pr);
+    liste.forEach(function (x) {
+      var name = nameSaeubern_(x && x.name);
+      if (!name || alle.some(function (p) { return gleich_(p.name, name); })) return;
+      var nummer = String(x.nummer == null ? "" : x.nummer).replace(/\D/g, "").slice(0, 2);
+      var zeile = pr.reiter.getLastRow() + 1;
+      var werte = [];
+      for (var i = 0; i < pr.breite; i++) werte.push("");
+      werte[pr.sp.name] = name;
+      werte[pr.sp.nummer] = nummer ? Number(nummer) : "";
+      werte[pr.sp.position] = "Unbekannt";
+      pr.reiter.getRange(zeile, 1, 1, pr.breite).setValues([werte]);
+      alle.push({ name: name, zeile: zeile });
+      neu++;
+    });
+  } finally {
+    sperre.releaseLock();
+  }
+  var ergebnis = mannschaft_();
+  ergebnis.ergaenzt = neu;
+  return ergebnis;
 }

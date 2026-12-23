@@ -569,3 +569,14 @@ button.spieler.frisch { animation: frisch 1.6s ease-out; }
 #aufstellung[data-bearbeiten] .platz:active .kreis { transform: scale(.94); }
 .aufstellung-werkzeug { text-align: center; margin: -4px 0 14px; }
 .klein-hinweis { font-size: .88rem; color: var(--text-leise); margin: 6px 0 12px; }
+
+/* Einsätze (unten links) und Tore (unten rechts) im Spielerbild */
+.spieler .stat {
+  position: absolute; bottom: 8px; display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(255, 255, 255, .95); color: var(--gruen-dunkel); font-size: .85rem; font-weight: 800;
+  height: 28px; padding: 0 9px 0 6px; border-radius: 99px; box-shadow: 0 1px 4px rgba(0,0,0,.25); line-height: 1;
+}
+.spieler .stat svg { width: 16px; height: 16px; flex: none; }
+.spieler .stat-spiele { left: 8px; }
+.spieler .stat-tore { right: 8px; }
+.spieler .stat-tore svg { color: var(--gruen-tief); }

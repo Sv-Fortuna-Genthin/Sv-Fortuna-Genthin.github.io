@@ -70,9 +70,11 @@
   function teamBearbeiten() {
     ziel.setAttribute("data-bearbeiten", "1");
     // Frisch vom Server – die öffentliche Tabelle ist bei Google ein paar Minuten zwischengespeichert
-    F.api("mannschaft").then(function (j) {
+    Promise.all([F.api("mannschaft"), F.statistikLaden()]).then(function (r) {
+      var j = r[0];
       mannschaft = { spieler: j.spieler || [], trainer: j.trainer || [] };
       zeichnen();
+      kaderErgaenzen();
     }).catch(function (e) {
       ziel.insertAdjacentHTML("afterbegin", '<div class="fehler">Bearbeiten gerade nicht möglich: ' + esc(e.message) + "</div>");
     });
@@ -88,6 +90,17 @@
         dialog(reiter, liste.filter(function (p) { return p.name === name && (!zeile || p.zeile === zeile); })[0], "", k);
       }
     });
+  }
+
+  // Spieler aus den Spielberichten, die noch fehlen, mit Position „Unbekannt“ anlegen
+  function kaderErgaenzen() {
+    var fehlen = F.fehlendeSpieler(mannschaft.spieler, mannschaft.trainer);
+    if (!fehlen.length) return;
+    F.api("kader_ergaenzen", { spieler: fehlen }).then(function (j) {
+      mannschaft = { spieler: j.spieler || [], trainer: j.trainer || [] };
+      zeichnen();
+      if (j.ergaenzt) hinweis(j.ergaenzt + " Spieler aus den Spielberichten ergänzt (Position „Unbekannt“) – bitte Position und Foto nachtragen.");
+    }).catch(function (e) { console.warn("Kader ergänzen:", e); });
   }
 
   function zeichnen() {
