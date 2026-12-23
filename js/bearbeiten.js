@@ -24,7 +24,7 @@
     var text = F.seite === "mannschaft"
       ? "Tippe auf eine Karte zum Ändern oder auf <strong>+</strong> für neue Spieler."
       : F.seite === "spiel"
-        ? "Tippe auf einen Spieler, um seine Position in diesem Spiel zu ändern."
+        ? "Spieler <strong>gedrückt halten und ziehen</strong>, um Positionen zu tauschen – oder antippen und Position wählen."
         : "Tippe bei einem Spiel auf <strong>Fotos hinzufügen</strong>.";
     var el = document.createElement("div");
     el.className = "bearbeiten-leiste";
@@ -220,7 +220,9 @@
       if (!F.spiel || !rasen) return; // Spiel ohne Aufstellung
       var bereich = document.getElementById("aufstellung");
       bereich.setAttribute("data-bearbeiten", "1");
+      var ziehen = ziehenEinrichten(bereich);
       bereich.addEventListener("click", function (ev) {
+        if (ziehen.geradeGezogen()) return;
         var pl = ev.target.closest(".platz[data-platz]");
         if (pl) platzDialog(pl);
       });
@@ -229,6 +231,81 @@
       bereich.parentNode.insertBefore(leisteUnten, bereich.nextSibling);
       werkzeug(leisteUnten);
     })();
+  }
+
+  /* Gedrückt halten und ziehen: Spieler auf eine andere Position legen (tauscht mit dem Spieler dort).
+     Kurzes Tippen öffnet weiterhin das Auswahlfenster. */
+  function ziehenEinrichten(bereich) {
+    var start = null, zug = null, timer = null, zuletzt = 0;
+    function platzUnter(x, y) {
+      var el = document.elementFromPoint(x, y);
+      return el && el.closest ? el.closest("#aufstellung .platz[data-platz]") : null;
+    }
+    function aufraeumen() {
+      clearTimeout(timer); timer = null; start = null;
+      if (!zug) return;
+      zug.geist.remove();
+      zug.quelle.classList.remove("zieht");
+      if (zug.ziel) zug.ziel.classList.remove("ziel");
+      document.body.classList.remove("zieht-gerade");
+      zug = null;
+    }
+    function beginnen() {
+      if (!start) return;
+      var punkt = start.pl.querySelector(".punkt");
+      var r = punkt.getBoundingClientRect();
+      var geist = punkt.cloneNode(true);
+      geist.className += " geist";
+      geist.style.width = r.width + "px";
+      document.body.appendChild(geist);
+      zug = { quelle: start.pl, geist: geist, dx: r.width / 2, dy: r.height / 3, ziel: null };
+      start.pl.classList.add("zieht");
+      document.body.classList.add("zieht-gerade");
+      if (navigator.vibrate) navigator.vibrate(15);
+      bewegen(start.x, start.y);
+    }
+    function bewegen(x, y) {
+      zug.geist.style.transform = "translate(" + (x - zug.dx) + "px," + (y - zug.dy) + "px) scale(1.12)";
+      var ziel = platzUnter(x, y);
+      if (ziel === zug.quelle) ziel = null;
+      if (ziel !== zug.ziel) {
+        if (zug.ziel) zug.ziel.classList.remove("ziel");
+        if (ziel) ziel.classList.add("ziel");
+        zug.ziel = ziel;
+      }
+    }
+    bereich.addEventListener("pointerdown", function (ev) {
+      var pl = ev.target.closest(".platz[data-platz]");
+      if (!pl || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+      start = { pl: pl, x: ev.clientX, y: ev.clientY };
+      clearTimeout(timer);
+      timer = setTimeout(beginnen, ev.pointerType === "mouse" ? 200 : 350);
+    });
+    window.addEventListener("pointermove", function (ev) {
+      if (zug) { ev.preventDefault(); bewegen(ev.clientX, ev.clientY); return; }
+      // Vor dem Ablauf bewegt = Scrollen, kein Ziehen
+      if (start && Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) > 10) aufraeumen();
+    }, { passive: false });
+    // Während des Ziehens darf die Seite nicht scrollen
+    document.addEventListener("touchmove", function (ev) { if (zug) ev.preventDefault(); }, { passive: false });
+    bereich.addEventListener("contextmenu", function (ev) { if (zug || start) ev.preventDefault(); });
+    window.addEventListener("pointerup", function () {
+      if (!zug) { aufraeumen(); return; }
+      var quelle = zug.quelle, ziel = zug.ziel;
+      zuletzt = Date.now();
+      aufraeumen();
+      if (!ziel) return;
+      var a = quelle.getAttribute("data-spieler"), b = ziel.getAttribute("data-spieler");
+      var pa = quelle.getAttribute("data-platz"), pb = ziel.getAttribute("data-platz");
+      var belegung = aktuelleBelegung();
+      belegung[a] = pb; belegung[b] = pa;
+      hinweis("Speichere …");
+      speichern(belegung).then(function () {
+        hinweis("„" + esc(a) + "“ ⇄ „" + esc(b) + "“ getauscht. Für alle sichtbar in wenigen Minuten.");
+      }).catch(function (e) { hinweis("Nicht gespeichert: " + esc(e.message)); });
+    });
+    window.addEventListener("pointercancel", aufraeumen);
+    return { geradeGezogen: function () { return Date.now() - zuletzt < 400; } };
   }
 
   function aktuelleBelegung() {

@@ -628,7 +628,11 @@
   var statistikVersprechen = null;
   function statistikLaden() {
     statistikVersprechen = statistikVersprechen || ladeJson("daten/spiele.json").then(function (d) {
-      statistikSpiele = (d && d.spiele || []).filter(function (s) { return s.aufstellung; });
+      // Nur Ligaspiele – Freundschafts- und Pokalspiele zählen nicht
+      statistikSpiele = (d && d.spiele || []).filter(function (s) {
+        var liga = s.typ ? s.typ === "ME" : /liga/i.test(s.wettbewerb || "");
+        return s.aufstellung && liga;
+      });
       return statistikSpiele;
     }).catch(function () { statistikSpiele = []; return []; });
     return statistikVersprechen;

@@ -107,7 +107,7 @@ wird es vom Abruf nie verändert:
 
 ## Aufstellungen (automatisch von fussball.de)
 
-Auf der Seite **Team** zeigt jedes Spielerbild unten links die **Einsätze** (Startelf und Einwechslungen)
+Auf der Seite **Team** zeigt jedes Spielerbild unten links die **Einsätze** (Startelf und Einwechslungen, nur Ligaspiele)
 und unten rechts die **Tore** – automatisch aus den Spielberichten. Spieler, die in Spielberichten stehen,
 aber noch nicht in der Tabelle, legt die Webseite beim Öffnen von „Team“ durch einen Helfer selbst an
 (Position „Unbekannt“).
@@ -135,7 +135,7 @@ Die Seite **`spiel.html?id=…`** zeigt sie auf einem Rasen. Erreichbar über �
 - Hat jemand in einem Spiel ausnahmsweise woanders gespielt, tragen Sie es unter `positionen_pro_spiel` ein,
   z. B. `"2026-09-27": { "Florian Jänecke": "Läufer rechts" }`.
 - **Am einfachsten direkt auf der Webseite:** Helfer und der Ersteller öffnen angemeldet die Aufstellung eines Spiels,
-  tippen auf einen Spieler und wählen seine Position. Ist sie besetzt, tauschen die beiden die Plätze.
+  halten einen Spieler gedrückt und ziehen ihn auf eine andere Position (oder tippen ihn an und wählen sie). Die beiden tauschen die Plätze.
   Gespeichert wird im Reiter „Aufstellung“ der Google-Tabelle (Datum, Gegner, Name, Position); das hat Vorrang vor allem anderen.
 
 ## Mitgliederbereich (Anmelden, Besucher, Rechte, direkt bearbeiten)
