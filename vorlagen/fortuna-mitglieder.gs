@@ -58,7 +58,8 @@ function doPost(e) {
     spielerfoto_hochladen: spielerfotoHochladen_,
     mannschaft: mannschaft_,
     person_speichern: personSpeichern_,
-    person_loeschen: personLoeschen_
+    person_loeschen: personLoeschen_,
+    aufstellung_speichern: aufstellungSpeichern_
   };
   var f = aktionen[anfrage.aktion];
   if (!f) return antwort_({ ok: false, fehler: "Unbekannte Aktion." });
@@ -745,4 +746,63 @@ function personLoeschen_(a) {
     sperre.releaseLock();
   }
   return mannschaft_();
+}
+
+/* ---------- Aufstellung eines Spiels korrigieren (Seite „Aufstellung“) ----------
+   Reiter „Aufstellung“: Datum, Gegner, Name, Position – eine Zeile pro Spieler eines korrigierten Spiels. */
+
+var AUFSTELLUNG_PLAETZE = ["Tor", "Abwehr links", "Abwehr Mitte", "Abwehr rechts", "Sechser links", "Sechser rechts",
+  "Läufer links", "Läufer rechts", "Zehner links", "Zehner rechts", "Sturm"];
+
+function aufstellungReiter_() {
+  var t = tabelleM_();
+  var r = t.getSheetByName("Aufstellung");
+  if (!r) {
+    r = t.insertSheet("Aufstellung");
+    r.getRange(1, 1, 1, 4).setValues([["Datum", "Gegner", "Name", "Position"]]).setFontWeight("bold");
+    r.getRange("A:A").setNumberFormat("@"); // Datum als Text (JJJJ-MM-TT)
+  }
+  return r;
+}
+
+function aufstellungSpeichern_(a) {
+  var m = mitgliedPflicht_(a.token);
+  hochladenPflicht_(m);
+  var datum = String(a.datum || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) throw fehler_("Ungültiges Datum.");
+  var gegner = nameSaeubern_(a.gegner);
+  var liste = Array.isArray(a.plaetze) ? a.plaetze : [];
+  if (liste.length > 11) throw fehler_("Höchstens 11 Spieler.");
+  var namen = {}, plaetze = {};
+  var zeilen = liste.map(function (x) {
+    var name = nameSaeubern_(x && x.name);
+    var position = String(x && x.position || "");
+    if (!name) throw fehler_("Ein Spieler hat keinen Namen.");
+    if (AUFSTELLUNG_PLAETZE.indexOf(position) < 0) throw fehler_("Unbekannte Position „" + position + "“.");
+    if (namen[name.toLowerCase()]) throw fehler_("„" + name + "“ steht doppelt in der Aufstellung.");
+    if (plaetze[position]) throw fehler_("Die Position „" + position + "“ ist doppelt besetzt.");
+    namen[name.toLowerCase()] = plaetze[position] = true;
+    return [datum, gegner, name, position];
+  });
+
+  var sperre = LockService.getScriptLock();
+  sperre.waitLock(30000);
+  try {
+    var r = aufstellungReiter_();
+    // alte Zeilen dieses Spiels von unten nach oben löschen
+    var letzte = r.getLastRow();
+    if (letzte >= 2) {
+      var tz = Session.getScriptTimeZone();
+      var spalteA = r.getRange(2, 1, letzte - 1, 1).getValues();
+      for (var i = spalteA.length - 1; i >= 0; i--) {
+        var w = spalteA[i][0];
+        var tag = w instanceof Date ? Utilities.formatDate(w, tz, "yyyy-MM-dd") : String(w).trim();
+        if (tag === datum) r.deleteRow(i + 2);
+      }
+    }
+    if (zeilen.length) r.getRange(r.getLastRow() + 1, 1, zeilen.length, 4).setValues(zeilen);
+  } finally {
+    sperre.releaseLock();
+  }
+  return { gespeichert: zeilen.length };
 }

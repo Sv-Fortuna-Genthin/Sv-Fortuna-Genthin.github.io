@@ -1,7 +1,8 @@
 /* SV Fortuna Genthin – Bearbeiten direkt auf der Seite.
    Wird nur für angemeldete Mitglieder geladen. Wer die Rolle „Helfer“ hat
    (oder der Ersteller ist), kann auf „Team“ Spieler und Trainer antippen,
-   ändern, löschen und neu anlegen und in der „Galerie“ Fotos hinzufügen. */
+   ändern, löschen und neu anlegen, in der „Galerie“ Fotos hinzufügen
+   und auf der Spielseite die Aufstellung korrigieren. */
 (function () {
   "use strict";
   var F = window.Fortuna;
@@ -15,13 +16,16 @@
     leiste();
     if (F.seite === "mannschaft") teamBearbeiten();
     if (F.seite === "galerie") galerieBearbeiten();
+    if (F.seite === "spiel") aufstellungBearbeiten();
   }).catch(function () { /* still – die Seite funktioniert auch ohne */ });
 
   /* ---------- Hinweisleiste oben ---------- */
   function leiste() {
     var text = F.seite === "mannschaft"
       ? "Tippe auf eine Karte zum Ändern oder auf <strong>+</strong> für neue Spieler."
-      : "Tippe bei einem Spiel auf <strong>Fotos hinzufügen</strong>.";
+      : F.seite === "spiel"
+        ? "Tippe auf einen Spieler, um seine Position in diesem Spiel zu ändern."
+        : "Tippe bei einem Spiel auf <strong>Fotos hinzufügen</strong>.";
     var el = document.createElement("div");
     el.className = "bearbeiten-leiste";
     el.setAttribute("role", "status");
@@ -192,6 +196,103 @@
     el.classList.add("sichtbar");
     clearTimeout(hinweisTimer);
     hinweisTimer = setTimeout(function () { el.classList.remove("sichtbar"); }, 4500);
+  }
+
+  /* ---------- Aufstellung eines Spiels korrigieren ---------- */
+  function aufstellungBearbeiten() {
+    var versuche = 0;
+    (function warten() {
+      var rasen = document.querySelector("#aufstellung .rasen.fest");
+      if (!(F.spiel && rasen) && versuche++ < 60) { setTimeout(warten, 250); return; }
+      if (!F.spiel || !rasen) return; // Spiel ohne Aufstellung
+      var bereich = document.getElementById("aufstellung");
+      bereich.setAttribute("data-bearbeiten", "1");
+      bereich.addEventListener("click", function (ev) {
+        var pl = ev.target.closest(".platz[data-platz]");
+        if (pl) platzDialog(pl);
+      });
+      var leisteUnten = document.createElement("div");
+      leisteUnten.className = "aufstellung-werkzeug";
+      bereich.parentNode.insertBefore(leisteUnten, bereich.nextSibling);
+      werkzeug(leisteUnten);
+    })();
+  }
+
+  function aktuelleBelegung() {
+    var o = {};
+    document.querySelectorAll("#aufstellung .platz[data-platz]").forEach(function (el) {
+      o[el.getAttribute("data-spieler")] = el.getAttribute("data-platz");
+    });
+    return o;
+  }
+
+  function werkzeug(el) {
+    el.innerHTML = F.spiel.korrigiert
+      ? '<button type="button" class="link-knopf" id="a-zuruecksetzen">Korrektur verwerfen (wieder automatisch verteilen)</button>'
+      : "";
+    var b = el.querySelector("#a-zuruecksetzen");
+    if (b) b.addEventListener("click", function () {
+      if (!confirm("Korrektur für dieses Spiel verwerfen? Die Spieler werden dann wieder automatisch verteilt.")) return;
+      b.disabled = true;
+      speichern({}).then(function () { hinweis("Korrektur verworfen."); })
+        .catch(function (e) { hinweis(esc(e.message)); b.disabled = false; });
+    });
+  }
+
+  function speichern(belegung) {
+    var liste = Object.keys(belegung).map(function (n) { return { name: n, position: belegung[n] }; });
+    return F.api("aufstellung_speichern", { datum: F.spiel.datum, gegner: F.spiel.gegner, plaetze: liste }).then(function () {
+      try {
+        sessionStorage.setItem("fortuna_aufstellung_" + F.spiel.datum, JSON.stringify({ zeit: Date.now(), plaetze: belegung }));
+      } catch (e) { /* egal */ }
+      F.spiel.neuZeichnen(belegung);
+      var w = document.querySelector(".aufstellung-werkzeug");
+      if (w) werkzeug(w);
+    });
+  }
+
+  function platzDialog(el) {
+    var name = el.getAttribute("data-spieler"), jetzt = el.getAttribute("data-platz");
+    var belegung = aktuelleBelegung();
+    var wer = {};
+    Object.keys(belegung).forEach(function (n) { wer[belegung[n]] = n; });
+    var d = document.createElement("dialog");
+    d.className = "bearbeiten-dialog";
+    d.innerHTML =
+      '<form method="dialog" class="formular" novalidate>' +
+      "<h2>" + esc(name) + "</h2>" +
+      '<label for="a-platz">Position in diesem Spiel</label><select id="a-platz">' +
+      F.spiel.plaetze.map(function (p) {
+        var anderer = wer[p] && wer[p] !== name ? " ⇄ " + wer[p].split(" ").pop() : "";
+        return '<option value="' + esc(p) + '"' + (p === jetzt ? " selected" : "") + ">" + esc(p + anderer) + "</option>";
+      }).join("") + "</select>" +
+      '<p class="klein-hinweis">⇄ = Position ist besetzt – die beiden Spieler tauschen dann die Plätze.</p>' +
+      '<div id="a-meldung"></div>' +
+      '<div class="buttons zwei"><button class="button" type="submit" value="speichern">Speichern</button>' +
+      '<button class="button zweit" type="submit" value="abbrechen" formnovalidate>Abbrechen</button></div></form>';
+    document.body.appendChild(d);
+    d.addEventListener("close", function () { d.remove(); });
+    d.addEventListener("click", function (ev) { if (ev.target === d) d.close(); });
+    d.showModal();
+    var m = d.querySelector("#a-meldung");
+    d.querySelector("form").addEventListener("submit", function (ev) {
+      if (ev.submitter && ev.submitter.value === "abbrechen") return;
+      ev.preventDefault();
+      var neu = d.querySelector("#a-platz").value;
+      if (neu === jetzt) { d.close(); return; }
+      var tausch = wer[neu];
+      belegung[name] = neu;
+      if (tausch) belegung[tausch] = jetzt;
+      var knopf = ev.submitter || d.querySelector("button[type=submit]");
+      knopf.disabled = true; knopf.textContent = "Speichere …";
+      speichern(belegung).then(function () {
+        d.close();
+        hinweis("„" + esc(name) + "“ steht jetzt auf „" + esc(neu) + "“" + (tausch ? ", „" + esc(tausch) + "“ auf „" + esc(jetzt) + "“" : "") + ". Für alle sichtbar in wenigen Minuten.");
+      }).catch(function (e) {
+        meldung(m, esc(e.message), "fehler");
+        knopf.disabled = false; knopf.textContent = "Speichern";
+      });
+    });
   }
 
   /* ---------- Galerie ---------- */

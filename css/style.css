@@ -562,3 +562,10 @@ button.spieler.frisch { animation: frisch 1.6s ease-out; }
 .rasen.fest { display: block; aspect-ratio: 68 / 100; padding: 0; }
 .rasen.fest .platz { position: absolute; width: 23%; transform: translate(-50%, calc(-1 * clamp(20px, 6vw, 29px))); display: flex; justify-content: center; }
 .rasen.fest .punkt { width: 100%; max-width: none; }
+
+/* Aufstellung korrigieren (nur für Helfer) */
+#aufstellung[data-bearbeiten] .platz { cursor: pointer; }
+#aufstellung[data-bearbeiten] .platz .kreis { outline: 2px dashed rgba(255, 255, 255, .55); outline-offset: 3px; }
+#aufstellung[data-bearbeiten] .platz:active .kreis { transform: scale(.94); }
+.aufstellung-werkzeug { text-align: center; margin: -4px 0 14px; }
+.klein-hinweis { font-size: .88rem; color: var(--text-leise); margin: 6px 0 12px; }
