@@ -12,7 +12,7 @@
     "Jean-Claude Przychodni": "Sechser",
     "Marie Dake": "Zehner, Sechser",
     "Peter Bülow": "Zehner, Sechser",
-    "Florian Jänecke": "Zehner",
+    "Florian Jänecke": "Zehner, Läufer",
     "Fabian Kiesewetter": "Läufer links",
     "Elias Bannasch": "Läufer außen",
     "Florian August": "Läufer rechts",
@@ -28,5 +28,11 @@
     "2026-10-17": "Diego Hildebrandt",
     "2026-10-24": "Diego Hildebrandt",
     "_hinweis": "Wer in einem bestimmten Spiel im Tor stand, wenn der Spielbericht auf fussball.de falsch ist. Datum JJJJ-MM-TT."
+  },
+  "positionen_pro_spiel": {
+    "_hinweis": "Abweichende Positionen in einem bestimmten Spiel. Datum JJJJ-MM-TT, dann Name und Position.",
+    "2026-09-27": {
+      "Florian Jänecke": "Läufer rechts"
+    }
   }
 }

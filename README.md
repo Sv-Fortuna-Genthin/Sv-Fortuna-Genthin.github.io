@@ -126,6 +126,8 @@ Die Seite **`spiel.html?id=…`** zeigt sie auf einem Rasen. Erreichbar über �
   pro Spiel nur einmal vor; ist ein Platz besetzt, rückt der Spieler auf seine nächste Position.
 - Stimmt der Torwart im Spielbericht nicht, tragen Sie ihn unter `torwart_pro_spiel` mit Datum ein,
   z. B. `"2026-10-03": "Diego Hildebrandt"`.
+- Hat jemand in einem Spiel ausnahmsweise woanders gespielt, tragen Sie es unter `positionen_pro_spiel` ein,
+  z. B. `"2026-09-27": { "Florian Jänecke": "Läufer rechts" }`.
 
 ## Mitgliederbereich (Anmelden, Besucher, Rechte, direkt bearbeiten)
 
