@@ -557,3 +557,8 @@ button.spieler.frisch { animation: frisch 1.6s ease-out; }
 .trikot.klein svg { width: 20px; height: 20px; }
 .bank strong { display: block; }
 .bank small { color: var(--text-leise); }
+
+/* Feste Formation 3-4-2-1: Spieler frei auf dem Platz verteilt */
+.rasen.fest { display: block; aspect-ratio: 68 / 100; padding: 0; }
+.rasen.fest .platz { position: absolute; width: 23%; transform: translate(-50%, calc(-1 * clamp(20px, 6vw, 29px))); display: flex; justify-content: center; }
+.rasen.fest .punkt { width: 100%; max-width: none; }

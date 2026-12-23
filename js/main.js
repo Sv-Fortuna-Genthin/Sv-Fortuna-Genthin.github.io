@@ -605,7 +605,26 @@
   var FORMATIONEN = [[4, 4, 2], [4, 3, 3], [4, 5, 1], [3, 5, 2], [5, 3, 2], [3, 4, 3], [5, 4, 1], [4, 2, 4], [3, 6, 1], [5, 2, 3]];
   var REIHE = { Abwehr: 0, Mittelfeld: 1, Sturm: 2 };
 
-  /** Torwart + 3 Reihen. Positionen aus der Google-Tabelle, der Rest füllt die freien Plätze. */
+  /* Unsere Formation 3-4-2-1 (Vorlage des Vereins). x/y in Prozent des Spielfelds, von oben (gegnerisches Tor). */
+  var PLAETZE = {
+    sturm:  [[50, 18]],
+    zehner: [[31, 34], [69, 34]],
+    laeufer: [[14, 53], [86, 53]],
+    sechser: [[37, 57], [63, 57]],
+    abwehr: [[21, 74], [50, 77], [79, 74]],
+    tor:    [[50, 91]]
+  };
+  // Wer aus welcher Gruppe der Mannschaftsliste wohin darf – in dieser Reihenfolge
+  var VORLIEBE = {
+    Abwehr: ["abwehr", "laeufer", "sechser"],
+    Mittelfeld: ["sechser", "laeufer", "zehner"],
+    Sturm: ["sturm", "zehner"]
+  };
+  var FUELLEN = ["abwehr", "sechser", "laeufer", "zehner", "sturm"];
+
+  function nachNummer(a, b) { return (+a.p.nr || 99) - (+b.p.nr || 99); }
+
+  /** Feste Aufstellung 3-4-2-1. Positionen aus der Mannschaftsliste; wer fehlt, füllt die freien Plätze. */
   function formation(startelf, kader) {
     var spieler = startelf.map(function (p) {
       var k = tabellenEintrag(p, kader);
@@ -614,7 +633,31 @@
     var tw = spieler.filter(function (x) { return x.p.tw; })[0] ||
       spieler.filter(function (x) { return x.pos === "Tor"; })[0] ||
       spieler.filter(function (x) { return x.p.nr === "1"; })[0] || spieler[0];
-    var feld = spieler.filter(function (x) { return x !== tw; });
+    var feld = spieler.filter(function (x) { return x !== tw; }).sort(nachNummer);
+    if (feld.length !== 10) return formationReihen(spieler, tw, feld);
+
+    var frei = {};
+    Object.keys(PLAETZE).forEach(function (k) { frei[k] = PLAETZE[k].length; });
+    frei.tor = 0;
+    var belegt = { sturm: [], zehner: [], laeufer: [], sechser: [], abwehr: [] };
+    var rest = [];
+    feld.forEach(function (x) {
+      var wahl = (VORLIEBE[x.pos] || []).filter(function (k) { return frei[k] > 0; })[0];
+      if (wahl) { frei[wahl]--; belegt[wahl].push(x); } else rest.push(x);
+    });
+    rest.forEach(function (x) {
+      var wahl = FUELLEN.filter(function (k) { return frei[k] > 0; })[0];
+      frei[wahl]--; belegt[wahl].push(x);
+    });
+    var punkte = [{ x: tw, ort: PLAETZE.tor[0] }];
+    Object.keys(belegt).forEach(function (k) {
+      belegt[k].sort(nachNummer).forEach(function (x, i) { punkte.push({ x: x, ort: PLAETZE[k][i] }); });
+    });
+    return { fest: true, punkte: punkte, text: "3-4-2-1" };
+  }
+
+  /** Nur falls weniger als 11 Spieler gemeldet sind: Torwart + 3 Reihen. */
+  function formationReihen(spieler, tw, feld) {
     var reihen = [[], [], []], offen = [];
     feld.forEach(function (x) { if (REIHE[x.pos] != null) reihen[REIHE[x.pos]].push(x); else offen.push(x); });
     var bekannt = reihen.map(function (r) { return r.length; });
@@ -648,7 +691,16 @@
       '<span class="pname">' + esc(kurzName(x, alle)) + "</span></div>";
   }
 
+  var LINIEN = '<div class="linien" aria-hidden="true"><span class="mittellinie"></span><span class="anstoss"></span><span class="strafraum oben"></span><span class="strafraum unten"></span><span class="torraum oben"></span><span class="torraum unten"></span></div>';
+
   function rasenHtml(f) {
+    if (f.fest) {
+      var alleF = f.punkte.map(function (q) { return q.x; });
+      return '<div class="rasen fest" role="img" aria-label="Aufstellung ' + f.text + '">' + LINIEN +
+        f.punkte.map(function (q) {
+          return '<div class="platz" style="left:' + q.ort[0] + "%;top:" + q.ort[1] + '%">' + spielerPunkt(q.x, alleF) + "</div>";
+        }).join("") + "</div>";
+    }
     var alle = [f.tw].concat(f.reihen[0], f.reihen[1], f.reihen[2]);
     // von oben (Sturm) nach unten (Tor), wie bei den bekannten Fußball-Apps
     var zeilen = [f.reihen[2], f.reihen[1], f.reihen[0], [f.tw]];
