@@ -652,9 +652,14 @@
       var stellen = String(pos).split(/[,\/]|\boder\b/).map(leseStelle).filter(function (st) { return st.g; });
       return { p: p, k: k, pos: pos, stelle: stellen[0] || { g: "", seiten: [] }, stellen: stellen };
     });
-    var tw = spieler.filter(function (x) { return x.p.tw; })[0] ||
-      spieler.filter(function (x) { return /^tor/i.test(x.pos); })[0] ||
-      spieler.filter(function (x) { return x.p.nr === "1"; })[0] || spieler[0];
+    // Torwart: zuerst unsere Zuordnung („Tor“), dann die Markierung von fussball.de –
+    // aber nie für jemanden, der bei uns eine Feldposition hat (die Markierung ist nicht immer richtig)
+    var ohneFeldposition = function (x) { return !x.stellen.length; };
+    var tw = spieler.filter(function (x) { return /^tor/i.test(x.pos); })[0] ||
+      spieler.filter(function (x) { return x.p.tw && ohneFeldposition(x); })[0] ||
+      spieler.filter(function (x) { return x.p.nr === "1" && ohneFeldposition(x); })[0] ||
+      spieler.filter(ohneFeldposition)[0] ||
+      spieler.filter(function (x) { return x.p.tw; })[0] || spieler[0];
     var feld = spieler.filter(function (x) { return x !== tw; }).sort(nachNummer);
     if (feld.length !== 10) return formationReihen(spieler, tw, feld);
 
@@ -706,7 +711,11 @@
     return { tw: tw, reihen: reihen, text: ziel.join("-") };
   }
 
+  // fussball.de zeigt „k.A.“, wenn ein Spieler seinen Namen nicht veröffentlicht
+  function ohneName(p) { return !p.nachname || /^k\.?\s*a\.?$/i.test(String(p.nachname).trim()); }
+
   function kurzName(x, alle) {
+    if (ohneName(x.p)) return x.p.nr ? "Nr. " + x.p.nr : "Spieler";
     var n = x.p.nachname || x.p.vorname || "#" + x.p.nr;
     var doppelt = alle.filter(function (y) { return y.p.nachname === x.p.nachname; }).length > 1;
     return doppelt && x.p.vorname ? x.p.vorname.charAt(0) + ". " + n : n;
@@ -714,7 +723,7 @@
 
   function spielerPunkt(x, alle) {
     var foto = x.k && sichererBild(x.k.foto);
-    var voll = (x.p.vorname + " " + x.p.nachname).trim();
+    var voll = ohneName(x.p) ? "Spieler ohne Namensangabe" : (x.p.vorname + " " + x.p.nachname).trim();
     return '<div class="punkt' + (foto ? " mit-foto" : "") + '" title="' + esc(voll) + '">' +
       '<span class="kreis">' +
       (foto ? '<img src="' + esc(bildAdresse(x.k.foto)) + '" referrerpolicy="no-referrer" alt="" loading="lazy"><span class="nr">' + esc(x.p.nr) + "</span>"
@@ -748,7 +757,7 @@
       var k = tabellenEintrag(p, kader);
       var foto = k && sichererBild(k.foto);
       return "<li>" + (foto ? '<img src="' + esc(bildAdresse(k.foto)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : '<span class="trikot klein">' + esc(p.nr) + "</span>") +
-        "<span><strong>" + esc((p.vorname + " " + p.nachname).trim()) + "</strong>" + (p.nr ? "<small>Nr. " + esc(p.nr) + (p.tw ? " · Torwart" : "") + "</small>" : "") + "</span></li>";
+        "<span><strong>" + esc(ohneName(p) ? "Spieler ohne Namensangabe" : (p.vorname + " " + p.nachname).trim()) + "</strong>" + (p.nr ? "<small>Nr. " + esc(p.nr) + "</small>" : "") + "</span></li>";
     }).join("") + "</ul>";
   }
 
