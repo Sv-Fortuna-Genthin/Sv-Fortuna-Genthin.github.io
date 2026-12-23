@@ -605,54 +605,94 @@
   var FORMATIONEN = [[4, 4, 2], [4, 3, 3], [4, 5, 1], [3, 5, 2], [5, 3, 2], [3, 4, 3], [5, 4, 1], [4, 2, 4], [3, 6, 1], [5, 2, 3]];
   var REIHE = { Abwehr: 0, Mittelfeld: 1, Sturm: 2 };
 
-  /* Unsere Formation 3-4-2-1 (Vorlage des Vereins). x/y in Prozent des Spielfelds, von oben (gegnerisches Tor). */
-  var PLAETZE = {
-    sturm:  [[50, 18]],
-    zehner: [[31, 34], [69, 34]],
-    laeufer: [[14, 53], [86, 53]],
-    sechser: [[37, 57], [63, 57]],
-    abwehr: [[21, 74], [50, 77], [79, 74]],
-    tor:    [[50, 91]]
-  };
-  // Wer aus welcher Gruppe der Mannschaftsliste wohin darf – in dieser Reihenfolge
-  var VORLIEBE = {
-    Abwehr: ["abwehr", "laeufer", "sechser"],
-    Mittelfeld: ["sechser", "laeufer", "zehner"],
-    Sturm: ["sturm", "zehner"]
+  /* Unsere Formation 3-4-2-1 (Vorlage des Vereins). x/y in Prozent des Spielfelds, von oben (gegnerisches Tor).
+     Links/rechts aus Sicht unserer Mannschaft (sie spielt nach oben). */
+  var PLAETZE = [
+    { g: "sturm", s: "mitte", x: 50, y: 18 },
+    { g: "zehner", s: "links", x: 31, y: 34 }, { g: "zehner", s: "rechts", x: 69, y: 34 },
+    { g: "laeufer", s: "links", x: 14, y: 53 }, { g: "laeufer", s: "rechts", x: 86, y: 53 },
+    { g: "sechser", s: "links", x: 37, y: 57 }, { g: "sechser", s: "rechts", x: 63, y: 57 },
+    { g: "abwehr", s: "links", x: 21, y: 74 }, { g: "abwehr", s: "mitte", x: 50, y: 77 }, { g: "abwehr", s: "rechts", x: 79, y: 74 }
+  ];
+  var TOR_PLATZ = { x: 50, y: 91 };
+  var GRUPPE = { "abwehr": "abwehr", "läufer": "laeufer", "laeufer": "laeufer", "sechser": "sechser", "zehner": "zehner", "sturm": "sturm", "stürmer": "sturm", "mittelfeld": "mittelfeld" };
+  // Wohin jemand ausweicht, wenn seine Gruppe voll ist – in dieser Reihenfolge
+  var AUSWEICH = {
+    abwehr: ["abwehr", "laeufer", "sechser"],
+    laeufer: ["laeufer", "sechser", "abwehr"],
+    sechser: ["sechser", "laeufer", "zehner"],
+    zehner: ["zehner", "sturm", "sechser"],
+    sturm: ["sturm", "zehner"],
+    mittelfeld: ["sechser", "laeufer", "zehner"]
   };
   var FUELLEN = ["abwehr", "sechser", "laeufer", "zehner", "sturm"];
 
   function nachNummer(a, b) { return (+a.p.nr || 99) - (+b.p.nr || 99); }
 
-  /** Feste Aufstellung 3-4-2-1. Positionen aus der Mannschaftsliste; wer fehlt, füllt die freien Plätze. */
-  function formation(startelf, kader) {
+  // „Abwehr rechts“ → { g: "abwehr", seiten: ["rechts"] }; „außen“ = links oder rechts
+  function leseStelle(text) {
+    var w = String(text || "").toLowerCase().split(/\s+/).filter(Boolean);
+    var g = GRUPPE[w[0]] || "";
+    var seite = w.slice(1).join(" ");
+    var seiten = /au(ß|ss)en/.test(seite) ? ["links", "rechts"] : /links/.test(seite) ? ["links"] : /rechts/.test(seite) ? ["rechts"] : /mitte|zentral/.test(seite) ? ["mitte"] : [];
+    return { g: g, seiten: seiten };
+  }
+
+  function festePosition(p, feste) {
+    var treffer = tabellenEintrag(p, Object.keys(feste || {}).map(function (n) { return { name: n, position: feste[n] }; }));
+    return treffer ? String(treffer.position) : "";
+  }
+
+  /** Feste Aufstellung 3-4-2-1. Positionen aus daten/positionen.json, sonst aus der Mannschaftsliste; der Rest füllt freie Plätze. */
+  function formation(startelf, kader, feste, torwartName) {
     var spieler = startelf.map(function (p) {
       var k = tabellenEintrag(p, kader);
-      return { p: p, k: k, pos: k ? k.position : "" };
+      var pos = festePosition(p, feste) || (k ? k.position : "");
+      // „Zehner, Sechser“ = meistens Zehner, sonst Sechser
+      var stellen = String(pos).split(/[,\/]|\boder\b/).map(leseStelle).filter(function (st) { return st.g; });
+      return { p: p, k: k, pos: pos, stelle: stellen[0] || { g: "", seiten: [] }, stellen: stellen };
     });
-    var tw = spieler.filter(function (x) { return x.p.tw; })[0] ||
-      spieler.filter(function (x) { return x.pos === "Tor"; })[0] ||
-      spieler.filter(function (x) { return x.p.nr === "1"; })[0] || spieler[0];
+    // Torwart: zuerst unsere Zuordnung („Tor“), dann die Markierung von fussball.de –
+    // aber nie für jemanden, der bei uns eine Feldposition hat (die Markierung ist nicht immer richtig)
+    var ohneFeldposition = function (x) { return !x.stellen.length; };
+    // Für einzelne Spiele fest eingetragen (daten/positionen.json → torwart_pro_spiel)
+    var festerTw = !torwartName ? null : spieler.filter(function (x) { return tabellenEintrag(x.p, [{ name: torwartName }]); })[0] || null;
+    var tw = festerTw ||
+      spieler.filter(function (x) { return /^tor/i.test(x.pos); })[0] ||
+      spieler.filter(function (x) { return x.p.tw && ohneFeldposition(x); })[0] ||
+      spieler.filter(function (x) { return x.p.nr === "1" && ohneFeldposition(x); })[0] ||
+      spieler.filter(ohneFeldposition)[0] ||
+      spieler.filter(function (x) { return x.p.tw; })[0] || spieler[0];
     var feld = spieler.filter(function (x) { return x !== tw; }).sort(nachNummer);
     if (feld.length !== 10) return formationReihen(spieler, tw, feld);
 
-    var frei = {};
-    Object.keys(PLAETZE).forEach(function (k) { frei[k] = PLAETZE[k].length; });
-    frei.tor = 0;
-    var belegt = { sturm: [], zehner: [], laeufer: [], sechser: [], abwehr: [] };
-    var rest = [];
-    feld.forEach(function (x) {
-      var wahl = (VORLIEBE[x.pos] || []).filter(function (k) { return frei[k] > 0; })[0];
-      if (wahl) { frei[wahl]--; belegt[wahl].push(x); } else rest.push(x);
+    var frei = PLAETZE.map(function (pl) { return { pl: pl, x: null }; });
+    function setze(x, passt) {
+      var f = frei.filter(function (q) { return !q.x && passt(q.pl); })[0];
+      if (f) f.x = x;
+      return !!f;
+    }
+    var offen = feld.slice();
+    // 1. genaue Seite (z. B. „Abwehr rechts“), dabei zuerst nur eine Seite, dann „außen“
+    [1, 2].forEach(function (anzahl) {
+      offen = offen.filter(function (x) {
+        var st = x.stelle;
+        if (!st.g || !st.seiten.length || st.seiten.length !== anzahl || !AUSWEICH[st.g]) return true;
+        return !setze(x, function (pl) { return pl.g === st.g && st.seiten.indexOf(pl.s) >= 0; });
+      });
     });
-    rest.forEach(function (x) {
-      var wahl = FUELLEN.filter(function (k) { return frei[k] > 0; })[0];
-      frei[wahl]--; belegt[wahl].push(x);
+    // 2. richtige Gruppe, Seite egal  3. Ausweichgruppen  4. Rest
+    offen = offen.filter(function (x) {
+      if (!x.stellen.length) return true;
+      var gruppen = [];
+      x.stellen.forEach(function (st) { if (AUSWEICH[st.g] && gruppen.indexOf(st.g) < 0) gruppen.push(st.g); });
+      (AUSWEICH[x.stelle.g] || []).forEach(function (g) { if (gruppen.indexOf(g) < 0) gruppen.push(g); });
+      return !gruppen.some(function (g) { return setze(x, function (pl) { return pl.g === g; }); });
     });
-    var punkte = [{ x: tw, ort: PLAETZE.tor[0] }];
-    Object.keys(belegt).forEach(function (k) {
-      belegt[k].sort(nachNummer).forEach(function (x, i) { punkte.push({ x: x, ort: PLAETZE[k][i] }); });
+    offen.forEach(function (x) {
+      FUELLEN.some(function (g) { return setze(x, function (pl) { return pl.g === g; }); });
     });
+    var punkte = [{ x: tw, ort: [TOR_PLATZ.x, TOR_PLATZ.y] }].concat(frei.map(function (q) { return { x: q.x, ort: [q.pl.x, q.pl.y] }; }));
     return { fest: true, punkte: punkte, text: "3-4-2-1" };
   }
 
@@ -674,7 +714,11 @@
     return { tw: tw, reihen: reihen, text: ziel.join("-") };
   }
 
+  // fussball.de zeigt „k.A.“, wenn ein Spieler seinen Namen nicht veröffentlicht
+  function ohneName(p) { return !p.nachname || /^k\.?\s*a\.?$/i.test(String(p.nachname).trim()); }
+
   function kurzName(x, alle) {
+    if (ohneName(x.p)) return x.p.nr ? "Nr. " + x.p.nr : "Spieler";
     var n = x.p.nachname || x.p.vorname || "#" + x.p.nr;
     var doppelt = alle.filter(function (y) { return y.p.nachname === x.p.nachname; }).length > 1;
     return doppelt && x.p.vorname ? x.p.vorname.charAt(0) + ". " + n : n;
@@ -682,7 +726,7 @@
 
   function spielerPunkt(x, alle) {
     var foto = x.k && sichererBild(x.k.foto);
-    var voll = (x.p.vorname + " " + x.p.nachname).trim();
+    var voll = ohneName(x.p) ? "Spieler ohne Namensangabe" : (x.p.vorname + " " + x.p.nachname).trim();
     return '<div class="punkt' + (foto ? " mit-foto" : "") + '" title="' + esc(voll) + '">' +
       '<span class="kreis">' +
       (foto ? '<img src="' + esc(bildAdresse(x.k.foto)) + '" referrerpolicy="no-referrer" alt="" loading="lazy"><span class="nr">' + esc(x.p.nr) + "</span>"
@@ -716,15 +760,17 @@
       var k = tabellenEintrag(p, kader);
       var foto = k && sichererBild(k.foto);
       return "<li>" + (foto ? '<img src="' + esc(bildAdresse(k.foto)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : '<span class="trikot klein">' + esc(p.nr) + "</span>") +
-        "<span><strong>" + esc((p.vorname + " " + p.nachname).trim()) + "</strong>" + (p.nr ? "<small>Nr. " + esc(p.nr) + (p.tw ? " · Torwart" : "") + "</small>" : "") + "</span></li>";
+        "<span><strong>" + esc(ohneName(p) ? "Spieler ohne Namensangabe" : (p.vorname + " " + p.nachname).trim()) + "</strong>" + (p.nr ? "<small>Nr. " + esc(p.nr) + "</small>" : "") + "</span></li>";
     }).join("") + "</ul>";
   }
 
   function seiteSpiel() {
     var ziel = document.getElementById("inhalt");
     var id = new URLSearchParams(location.search).get("id") || "";
-    Promise.all([ladeSpiele(), ladeVerein().catch(function () { return {}; })]).then(function (r) {
+    Promise.all([ladeSpiele(), ladeVerein().catch(function () { return {}; }),
+      ladeJson("daten/positionen.json").catch(function () { return {}; })]).then(function (r) {
       var v = bereiteSpieleVor(r[0]);
+      var feste = (r[2] && r[2].positionen) || {};
       var kader = (Array.isArray(r[1].spieler) ? r[1].spieler : []).filter(function (k) { return k.name && !istPlatzhalter(k.name); });
       var s = v.spiele.filter(function (x) { return x.id === id; })[0];
       if (!s) {
@@ -739,7 +785,8 @@
       if (!s.aufstellung) {
         html += '<div class="karte"><p class="leer">Für dieses Spiel hat fussball.de (noch) keine Aufstellung veröffentlicht.</p></div>';
       } else {
-        var f = formation(s.aufstellung.startelf, kader);
+        var proSpiel = (r[2] && r[2].torwart_pro_spiel) || {};
+        var f = formation(s.aufstellung.startelf, kader, feste, proSpiel[isoDatum(s.datum)] || "");
         html += '<section class="aufstellung"><div class="aufstellung-kopf"><h2>' + VEREIN_KURZ + '</h2><span class="formation">' + f.text + "</span></div>" +
           rasenHtml(f) + "</section>";
         var bank = s.aufstellung.bank || [];
@@ -747,7 +794,7 @@
         if (bank.length) html += '<section class="karte"><h2>Ersatzbank</h2>' + bankHtml(bank, kader) + "</section>";
         if (s.aufstellung.trainer) html += '<section class="karte"><h2>Trainer</h2><ul class="bank"><li><span class="trikot klein">' + icon("person") + "</span><span><strong>" + esc(s.aufstellung.trainer) + "</strong></span></li></ul></section>";
         html += "</div>" +
-          '<p class="bilanz-hinweis">Aufstellung laut Spielbericht auf fussball.de. Die Positionen stammen aus unserer Mannschaftsliste – fussball.de selbst kennt keine Positionen.</p>';
+          '<p class="bilanz-hinweis">Aufstellung laut Spielbericht auf fussball.de. Die Positionen legt der Verein fest – fussball.de selbst kennt keine Positionen.</p>';
       }
       var knoepfe = "";
       if (sichererLink(s.fotos)) knoepfe += '<a class="button" href="' + esc(s.fotos) + '" target="_blank" rel="noopener">' + icon("galerie") + "Fotos vom Spiel</a>";
