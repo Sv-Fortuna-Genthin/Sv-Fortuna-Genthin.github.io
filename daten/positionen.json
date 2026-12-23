@@ -1,0 +1,17 @@
+{
+  "hinweis": "Positionen für die Aufstellung (Formation 3-4-2-1). Erlaubt: Tor, Abwehr, Läufer, Sechser, Zehner, Sturm – optional mit links, rechts, Mitte oder außen (z. B. \"Abwehr rechts\"). Ausweichposition mit Komma: \"Zehner, Sechser\" = meistens Zehner, sonst Sechser. Name wie auf fussball.de (Vorname Nachname).",
+  "positionen": {
+    "Christian Bülow": "Tor",
+    "Kevin Schröder": "Tor",
+    "Vin Hildebrandt": "Abwehr Mitte",
+    "Tim Dake": "Abwehr rechts",
+    "Phil Pflaumbaum": "Abwehr links",
+    "Stefan Kiesewetter": "Abwehr außen",
+    "Kevin Nethe": "Sechser",
+    "Simon Kindler": "Sechser",
+    "Jean-Claude Przychodni": "Sechser",
+    "Marie Dake": "Zehner, Sechser",
+    "Peter Bülow": "Zehner, Sechser",
+    "Florian Jänecke": "Zehner"
+  }
+}
