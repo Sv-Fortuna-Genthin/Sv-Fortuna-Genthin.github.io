@@ -19,5 +19,13 @@
     "Jessica Damann": "Sturm",
     "Diego Hildebrandt": "Sturm, Zehner, Sechser",
     "Elias Fichtner": "Sechser"
+  },
+  "torwart_pro_spiel": {
+    "2026-08-30": "Elias Fichtner",
+    "2026-09-13": "Diego Hildebrandt",
+    "2026-10-03": "Diego Hildebrandt",
+    "2026-10-17": "Diego Hildebrandt",
+    "2026-10-24": "Diego Hildebrandt",
+    "_hinweis": "Wer in einem bestimmten Spiel im Tor stand, wenn der Spielbericht auf fussball.de falsch ist. Datum JJJJ-MM-TT."
   }
 }

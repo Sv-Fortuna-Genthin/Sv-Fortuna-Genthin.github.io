@@ -644,7 +644,7 @@
   }
 
   /** Feste Aufstellung 3-4-2-1. Positionen aus daten/positionen.json, sonst aus der Mannschaftsliste; der Rest füllt freie Plätze. */
-  function formation(startelf, kader, feste) {
+  function formation(startelf, kader, feste, torwartName) {
     var spieler = startelf.map(function (p) {
       var k = tabellenEintrag(p, kader);
       var pos = festePosition(p, feste) || (k ? k.position : "");
@@ -655,7 +655,10 @@
     // Torwart: zuerst unsere Zuordnung („Tor“), dann die Markierung von fussball.de –
     // aber nie für jemanden, der bei uns eine Feldposition hat (die Markierung ist nicht immer richtig)
     var ohneFeldposition = function (x) { return !x.stellen.length; };
-    var tw = spieler.filter(function (x) { return /^tor/i.test(x.pos); })[0] ||
+    // Für einzelne Spiele fest eingetragen (daten/positionen.json → torwart_pro_spiel)
+    var festerTw = !torwartName ? null : spieler.filter(function (x) { return tabellenEintrag(x.p, [{ name: torwartName }]); })[0] || null;
+    var tw = festerTw ||
+      spieler.filter(function (x) { return /^tor/i.test(x.pos); })[0] ||
       spieler.filter(function (x) { return x.p.tw && ohneFeldposition(x); })[0] ||
       spieler.filter(function (x) { return x.p.nr === "1" && ohneFeldposition(x); })[0] ||
       spieler.filter(ohneFeldposition)[0] ||
@@ -782,7 +785,8 @@
       if (!s.aufstellung) {
         html += '<div class="karte"><p class="leer">Für dieses Spiel hat fussball.de (noch) keine Aufstellung veröffentlicht.</p></div>';
       } else {
-        var f = formation(s.aufstellung.startelf, kader, feste);
+        var proSpiel = (r[2] && r[2].torwart_pro_spiel) || {};
+        var f = formation(s.aufstellung.startelf, kader, feste, proSpiel[isoDatum(s.datum)] || "");
         html += '<section class="aufstellung"><div class="aufstellung-kopf"><h2>' + VEREIN_KURZ + '</h2><span class="formation">' + f.text + "</span></div>" +
           rasenHtml(f) + "</section>";
         var bank = s.aufstellung.bank || [];

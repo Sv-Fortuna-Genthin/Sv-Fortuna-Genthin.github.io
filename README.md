@@ -120,6 +120,12 @@ Die Seite **`spiel.html?id=…`** zeigt sie auf einem Rasen. Erreichbar über �
   fussball.de kennt keine Positionen – deshalb gilt die Position aus der Tabelle:
   *Abwehr* → Abwehr (sonst Läufer), *Mittelfeld* → Sechser, Läufer, Zehner, *Sturm* → Stürmer (sonst Zehner).
   Wer dort fehlt, füllt die freien Plätze. Die Plätze sind in `js/main.js` unter `PLAETZE` festgelegt.
+- **Feste Positionen stehen in `daten/positionen.json`** und haben Vorrang vor der Tabelle.
+  Beispiele: `"Tim Dake": "Abwehr rechts"`, `"Elias Bannasch": "Läufer außen"`,
+  `"Peter Bülow": "Zehner, Sechser"` (meistens Zehner, sonst Sechser). Jeder Spieler und jeder Platz kommt
+  pro Spiel nur einmal vor; ist ein Platz besetzt, rückt der Spieler auf seine nächste Position.
+- Stimmt der Torwart im Spielbericht nicht, tragen Sie ihn unter `torwart_pro_spiel` mit Datum ein,
+  z. B. `"2026-10-03": "Diego Hildebrandt"`.
 
 ## Mitgliederbereich (Anmelden, Besucher, Rechte, direkt bearbeiten)
 
