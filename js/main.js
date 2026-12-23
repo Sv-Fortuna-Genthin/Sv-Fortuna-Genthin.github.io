@@ -786,7 +786,9 @@
         html += '<div class="karte"><p class="leer">Für dieses Spiel hat fussball.de (noch) keine Aufstellung veröffentlicht.</p></div>';
       } else {
         var proSpiel = (r[2] && r[2].torwart_pro_spiel) || {};
-        var f = formation(s.aufstellung.startelf, kader, feste, proSpiel[isoDatum(s.datum)] || "");
+        var abweichend = ((r[2] && r[2].positionen_pro_spiel) || {})[isoDatum(s.datum)] || {};
+        var festeSpiel = Object.assign({}, feste, abweichend);
+        var f = formation(s.aufstellung.startelf, kader, festeSpiel, proSpiel[isoDatum(s.datum)] || "");
         html += '<section class="aufstellung"><div class="aufstellung-kopf"><h2>' + VEREIN_KURZ + '</h2><span class="formation">' + f.text + "</span></div>" +
           rasenHtml(f) + "</section>";
         var bank = s.aufstellung.bank || [];
