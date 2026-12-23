@@ -128,6 +128,9 @@ Die Seite **`spiel.html?id=…`** zeigt sie auf einem Rasen. Erreichbar über �
   z. B. `"2026-10-03": "Diego Hildebrandt"`.
 - Hat jemand in einem Spiel ausnahmsweise woanders gespielt, tragen Sie es unter `positionen_pro_spiel` ein,
   z. B. `"2026-09-27": { "Florian Jänecke": "Läufer rechts" }`.
+- **Am einfachsten direkt auf der Webseite:** Helfer und der Ersteller öffnen angemeldet die Aufstellung eines Spiels,
+  tippen auf einen Spieler und wählen seine Position. Ist sie besetzt, tauschen die beiden die Plätze.
+  Gespeichert wird im Reiter „Aufstellung“ der Google-Tabelle (Datum, Gegner, Name, Position); das hat Vorrang vor allem anderen.
 
 ## Mitgliederbereich (Anmelden, Besucher, Rechte, direkt bearbeiten)
 

@@ -614,7 +614,19 @@
     { g: "sechser", s: "links", x: 37, y: 57 }, { g: "sechser", s: "rechts", x: 63, y: 57 },
     { g: "abwehr", s: "links", x: 21, y: 74 }, { g: "abwehr", s: "mitte", x: 50, y: 77 }, { g: "abwehr", s: "rechts", x: 79, y: 74 }
   ];
-  var TOR_PLATZ = { x: 50, y: 91 };
+  var TOR_PLATZ = { g: "tor", s: "", x: 50, y: 91 };
+  var GRUPPEN_NAME = { tor: "Tor", abwehr: "Abwehr", laeufer: "Läufer", sechser: "Sechser", zehner: "Zehner", sturm: "Sturm" };
+  function platzName(pl) {
+    var n = GRUPPEN_NAME[pl.g];
+    return pl.s && pl.g !== "sturm" ? n + " " + (pl.s === "mitte" ? "Mitte" : pl.s) : n;
+  }
+  // Alle 11 Plätze von hinten nach vorn – für das Korrigieren auf der Spielseite
+  var PLATZ_NAMEN = ["Tor", "Abwehr links", "Abwehr Mitte", "Abwehr rechts", "Sechser links", "Sechser rechts",
+    "Läufer links", "Läufer rechts", "Zehner links", "Zehner rechts", "Sturm"];
+  // Eindeutiger Schlüssel eines Spielers im Spielbericht
+  function spielerSchluessel(p) {
+    return ohneName(p) ? "Nr. " + (p.nr || "?") : (p.vorname + " " + p.nachname).replace(/\s+/g, " ").trim();
+  }
   var GRUPPE = { "abwehr": "abwehr", "läufer": "laeufer", "laeufer": "laeufer", "sechser": "sechser", "zehner": "zehner", "sturm": "sturm", "stürmer": "sturm", "mittelfeld": "mittelfeld" };
   // Wohin jemand ausweicht, wenn seine Gruppe voll ist – in dieser Reihenfolge
   var AUSWEICH = {
@@ -644,10 +656,14 @@
   }
 
   /** Feste Aufstellung 3-4-2-1. Positionen aus daten/positionen.json, sonst aus der Mannschaftsliste; der Rest füllt freie Plätze. */
-  function formation(startelf, kader, feste, torwartName) {
+  function formation(startelf, kader, feste, torwartName, exakt) {
+    exakt = exakt || {};
+    var exaktKlein = {};
+    Object.keys(exakt).forEach(function (n) { exaktKlein[normName(n)] = exakt[n]; });
     var spieler = startelf.map(function (p) {
       var k = tabellenEintrag(p, kader);
-      var pos = festePosition(p, feste) || (k ? k.position : "");
+      var genau = exaktKlein[normName(spielerSchluessel(p))];
+      var pos = genau || festePosition(p, feste) || (k ? k.position : "");
       // „Zehner, Sechser“ = meistens Zehner, sonst Sechser
       var stellen = String(pos).split(/[,\/]|\boder\b/).map(leseStelle).filter(function (st) { return st.g; });
       return { p: p, k: k, pos: pos, stelle: stellen[0] || { g: "", seiten: [] }, stellen: stellen };
@@ -656,7 +672,8 @@
     // aber nie für jemanden, der bei uns eine Feldposition hat (die Markierung ist nicht immer richtig)
     var ohneFeldposition = function (x) { return !x.stellen.length; };
     // Für einzelne Spiele fest eingetragen (daten/positionen.json → torwart_pro_spiel)
-    var festerTw = !torwartName ? null : spieler.filter(function (x) { return tabellenEintrag(x.p, [{ name: torwartName }]); })[0] || null;
+    var genauTw = spieler.filter(function (x) { return exaktKlein[normName(spielerSchluessel(x.p))] === "Tor"; })[0];
+    var festerTw = genauTw || (!torwartName ? null : spieler.filter(function (x) { return tabellenEintrag(x.p, [{ name: torwartName }]); })[0] || null);
     var tw = festerTw ||
       spieler.filter(function (x) { return /^tor/i.test(x.pos); })[0] ||
       spieler.filter(function (x) { return x.p.tw && ohneFeldposition(x); })[0] ||
@@ -692,7 +709,7 @@
     offen.forEach(function (x) {
       FUELLEN.some(function (g) { return setze(x, function (pl) { return pl.g === g; }); });
     });
-    var punkte = [{ x: tw, ort: [TOR_PLATZ.x, TOR_PLATZ.y] }].concat(frei.map(function (q) { return { x: q.x, ort: [q.pl.x, q.pl.y] }; }));
+    var punkte = [{ x: tw, ort: [TOR_PLATZ.x, TOR_PLATZ.y], name: "Tor" }].concat(frei.map(function (q) { return { x: q.x, ort: [q.pl.x, q.pl.y], name: platzName(q.pl) }; }));
     return { fest: true, punkte: punkte, text: "3-4-2-1" };
   }
 
@@ -742,7 +759,7 @@
       var alleF = f.punkte.map(function (q) { return q.x; });
       return '<div class="rasen fest" role="img" aria-label="Aufstellung ' + f.text + '">' + LINIEN +
         f.punkte.map(function (q) {
-          return '<div class="platz" style="left:' + q.ort[0] + "%;top:" + q.ort[1] + '%">' + spielerPunkt(q.x, alleF) + "</div>";
+          return '<div class="platz" style="left:' + q.ort[0] + "%;top:" + q.ort[1] + '%" data-platz="' + esc(q.name) + '" data-spieler="' + esc(spielerSchluessel(q.x.p)) + '">' + spielerPunkt(q.x, alleF) + "</div>";
         }).join("") + "</div>";
     }
     var alle = [f.tw].concat(f.reihen[0], f.reihen[1], f.reihen[2]);
@@ -764,11 +781,32 @@
     }).join("") + "</ul>";
   }
 
+  /* Vom Verein korrigierte Aufstellungen: Reiter „Aufstellung“ (Datum, Gegner, Name, Position) */
+  function ladeKorrekturen() {
+    return ladeVereinRoh().then(function (v) {
+      var id = tabellenId(v.google_tabelle);
+      return id ? ladeReiter(id, "Aufstellung", ["datum", "name", "position"]) : [];
+    }).catch(function () { return []; });
+  }
+  function korrekturFuer(zeilen, tag) {
+    // Eben selbst gespeichert? Google liefert die Tabelle einige Minuten zwischengespeichert aus.
+    try {
+      var eigen = JSON.parse(sessionStorage.getItem("fortuna_aufstellung_" + tag) || "null");
+      if (eigen && Date.now() - eigen.zeit < 15 * 60 * 1000) return eigen.plaetze || {};
+    } catch (e) { /* egal */ }
+    var o = {};
+    (zeilen || []).forEach(function (z) {
+      if (datumAusTabelle(z.datum) === tag && z.name && PLATZ_NAMEN.indexOf(z.position) >= 0) o[z.name] = z.position;
+    });
+    return o;
+  }
+
   function seiteSpiel() {
     var ziel = document.getElementById("inhalt");
     var id = new URLSearchParams(location.search).get("id") || "";
     Promise.all([ladeSpiele(), ladeVerein().catch(function () { return {}; }),
-      ladeJson("daten/positionen.json").catch(function () { return {}; })]).then(function (r) {
+      ladeJson("daten/positionen.json").catch(function () { return {}; }),
+      ladeKorrekturen()]).then(function (r) {
       var v = bereiteSpieleVor(r[0]);
       var feste = (r[2] && r[2].positionen) || {};
       var kader = (Array.isArray(r[1].spieler) ? r[1].spieler : []).filter(function (k) { return k.name && !istPlatzhalter(k.name); });
@@ -788,9 +826,22 @@
         var proSpiel = (r[2] && r[2].torwart_pro_spiel) || {};
         var abweichend = ((r[2] && r[2].positionen_pro_spiel) || {})[isoDatum(s.datum)] || {};
         var festeSpiel = Object.assign({}, feste, abweichend);
-        var f = formation(s.aufstellung.startelf, kader, festeSpiel, proSpiel[isoDatum(s.datum)] || "");
-        html += '<section class="aufstellung"><div class="aufstellung-kopf"><h2>' + VEREIN_KURZ + '</h2><span class="formation">' + f.text + "</span></div>" +
-          rasenHtml(f) + "</section>";
+        var tag = isoDatum(s.datum);
+        var zeichneRasen = function (exakt) {
+          var f = formation(s.aufstellung.startelf, kader, festeSpiel, proSpiel[tag] || "", exakt);
+          return '<div class="aufstellung-kopf"><h2>' + VEREIN_KURZ + '</h2><span class="formation">' + f.text + "</span></div>" + rasenHtml(f);
+        };
+        html += '<section class="aufstellung" id="aufstellung">' + zeichneRasen(korrekturFuer(r[3], tag)) + "</section>";
+        // Für js/bearbeiten.js: Helfer können die Plätze korrigieren
+        window.Fortuna.spiel = {
+          datum: tag, gegner: s.gegner, plaetze: PLATZ_NAMEN,
+          korrigiert: Object.keys(korrekturFuer(r[3], tag)).length > 0,
+          neuZeichnen: function (exakt) {
+            var el = document.getElementById("aufstellung");
+            if (el) el.innerHTML = zeichneRasen(exakt);
+            window.Fortuna.spiel.korrigiert = Object.keys(exakt || {}).length > 0;
+          }
+        };
         var bank = s.aufstellung.bank || [];
         html += '<div class="raster raster-2">';
         if (bank.length) html += '<section class="karte"><h2>Ersatzbank</h2>' + bankHtml(bank, kader) + "</section>";
@@ -904,9 +955,9 @@
 
   // Angemeldete Helfer: Bearbeiten direkt auf „Team“ und „Galerie“
   function bearbeitenLaden() {
-    if (!angemeldet() || (seite !== "mannschaft" && seite !== "galerie")) return;
+    if (!angemeldet() || ["mannschaft", "galerie", "spiel"].indexOf(seite) < 0) return;
     var sc = document.createElement("script");
-    sc.src = "js/bearbeiten.js?v=2";
+    sc.src = "js/bearbeiten.js?v=3";
     sc.defer = true;
     document.body.appendChild(sc);
   }
